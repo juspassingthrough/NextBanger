@@ -2,6 +2,106 @@ import { useState, useEffect, useCallback } from 'react';
 import './App.css';
 import api from './api';
 
+function MarketForm({ market, onSuccess }) {
+  const [prediction, setPrediction] = useState('yes');
+  const [confidence, setConfidence] = useState('');
+  const [wager, setWager] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    const conf = Number(confidence);
+    const wag = Number(wager);
+
+    if (confidence === '' || conf < 0 || conf > 100) {
+      setFeedback({ ok: false, msg: 'Confidence must be 0–100.' });
+      return;
+    }
+    if (wager === '' || wag <= 0) {
+      setFeedback({ ok: false, msg: 'Wager must be greater than 0.' });
+      return;
+    }
+
+    setSubmitting(true);
+    api.post('/make-prediction', {
+      market_id: market.id,
+      prediction,
+      confidence: conf,
+      wager: wag,
+    })
+      .then(() => {
+        setFeedback({ ok: true, msg: `Prediction placed: ${prediction} (${conf}%, wager ${wag})` });
+        setConfidence('');
+        setWager('');
+        onSuccess();
+      })
+      .catch((err) => {
+        const msg = err.response?.data?.error || err.message || 'Prediction failed.';
+        setFeedback({ ok: false, msg });
+      })
+      .finally(() => setSubmitting(false));
+  };
+
+  return (
+    <form className="market-form" onSubmit={handleSubmit}>
+      <div className="market-fields">
+        <label className="market-label">
+          Prediction
+          <select
+            className="market-select"
+            value={prediction}
+            onChange={(e) => setPrediction(e.target.value)}
+            disabled={submitting}
+          >
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+
+        <label className="market-label">
+          Confidence (0–100)
+          <input
+            className="market-input"
+            type="number"
+            min="0"
+            max="100"
+            placeholder="e.g. 75"
+            value={confidence}
+            onChange={(e) => setConfidence(e.target.value)}
+            disabled={submitting}
+          />
+        </label>
+
+        <label className="market-label">
+          Wager
+          <input
+            className="market-input"
+            type="number"
+            min="1"
+            placeholder="e.g. 10"
+            value={wager}
+            onChange={(e) => setWager(e.target.value)}
+            disabled={submitting}
+          />
+        </label>
+
+        <button className="predict-btn" type="submit" disabled={submitting}>
+          {submitting ? 'Placing…' : 'Place Prediction'}
+        </button>
+      </div>
+
+      {feedback && (
+        <p className={`market-feedback ${feedback.ok ? 'ok' : 'err'}`}>
+          {feedback.msg}
+        </p>
+      )}
+    </form>
+  );
+}
+
 function App() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -58,6 +158,7 @@ function App() {
                     <span className="post-score">Score: {post.judged_score}</span>
                   )}
                 </div>
+
                 <div className="post-actions">
                   <button
                     className="vote-btn up"
@@ -74,6 +175,22 @@ function App() {
                     ▼ Downvote
                   </button>
                 </div>
+
+                {Array.isArray(post.markets) && post.markets.length > 0 && (
+                  <div className="markets">
+                    {post.markets.map((market, mi) => (
+                      <div className="market" key={market.id ?? mi}>
+                        <div className="market-header">
+                          <span className="market-question">{market.question}</span>
+                          {market.type && (
+                            <span className="market-type">{market.type}</span>
+                          )}
+                        </div>
+                        <MarketForm market={market} onSuccess={fetchPosts} />
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
