@@ -28,7 +28,43 @@ body {
   margin: 0 auto;
 }
 
-.loading {
+.status {
   font-size: 15px;
   color: #666;
+}
+
+.status.error {
+  color: #c0392b;
+}
+
+.post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.post-card {
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.post-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: #111;
+}
+
+.post-meta {
+  display: flex;
+  gap: 20px;
+  font-size: 13px;
+  color: #666;
+}
+
+.post-score {
+  font-weight: 500;
+  color: #2563eb;
 }
