@@ -68,3 +68,40 @@ body {
   font-weight: 500;
   color: #2563eb;
 }
+
+.post-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.vote-btn {
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #fff;
+  color: #333;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.vote-btn:hover:not(:disabled) {
+  background: #f0f0f5;
+}
+
+.vote-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vote-btn.up:hover:not(:disabled) {
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.vote-btn.down:hover:not(:disabled) {
+  border-color: #c0392b;
+  color: #c0392b;
+}

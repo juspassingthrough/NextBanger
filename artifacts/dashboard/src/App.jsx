@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import './App.css';
 import api from './api';
 
@@ -6,19 +6,35 @@ function App() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [voting, setVoting] = useState({});
+
+  const fetchPosts = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    api.get('/bot-posts')
+      .then((res) => setPosts(res.data))
+      .catch((err) => setError(err.message || 'Failed to load posts'))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
-    api.get('/bot-posts')
-      .then((res) => {
-        setPosts(res.data);
+    fetchPosts();
+  }, [fetchPosts]);
+
+  const vote = (postId, direction) => {
+    setVoting((v) => ({ ...v, [postId]: true }));
+    api.post('/vote', { post_id: postId, direction, wager: 10 })
+      .then(() => {
+        alert(`Voted ${direction === 'up' ? 'up' : 'down'}!`);
+        fetchPosts();
       })
       .catch((err) => {
-        setError(err.message || 'Failed to load posts');
+        alert(`Error: ${err.message || 'Vote failed'}`);
       })
       .finally(() => {
-        setLoading(false);
+        setVoting((v) => ({ ...v, [postId]: false }));
       });
-  }, []);
+  };
 
   return (
     <div>
@@ -41,6 +57,22 @@ function App() {
                   {post.judged_score != null && (
                     <span className="post-score">Score: {post.judged_score}</span>
                   )}
+                </div>
+                <div className="post-actions">
+                  <button
+                    className="vote-btn up"
+                    disabled={voting[post.id]}
+                    onClick={() => vote(post.id, 'up')}
+                  >
+                    ▲ Upvote
+                  </button>
+                  <button
+                    className="vote-btn down"
+                    disabled={voting[post.id]}
+                    onClick={() => vote(post.id, 'down')}
+                  >
+                    ▼ Downvote
+                  </button>
                 </div>
               </div>
             ))}
