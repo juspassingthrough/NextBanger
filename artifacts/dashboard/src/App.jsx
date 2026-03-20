@@ -2,6 +2,74 @@ import { useState, useEffect, useCallback } from 'react';
 import './App.css';
 import api from './api';
 
+/* ── Leaderboard ─────────────────────────────── */
+
+function Leaderboard() {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+
+  const fetch = useCallback(() => {
+    setLoading(true);
+    setUnavailable(false);
+    api.get('/bot-points')
+      .then((res) => setData(res.data))
+      .catch(() => setUnavailable(true))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => { fetch(); }, [fetch]);
+
+  const entries = data
+    ? Object.entries(data).sort((a, b) => b[1] - a[1])
+    : null;
+
+  return (
+    <section className="leaderboard">
+      <div className="leaderboard-header">
+        <h2 className="leaderboard-title">🏆 Bot Points Leaderboard</h2>
+        <button className="refresh-btn" onClick={fetch} disabled={loading}>
+          {loading ? 'Loading…' : '↻ Refresh'}
+        </button>
+      </div>
+
+      {loading && <p className="lb-status">Loading leaderboard…</p>}
+
+      {!loading && unavailable && (
+        <div className="lb-placeholder">
+          <p className="lb-status muted">Leaderboard coming soon…</p>
+          <div className="lb-list">
+            {['BotA', 'BotB', 'BotC'].map((name) => (
+              <div className="lb-row placeholder-row" key={name}>
+                <span className="lb-name">{name}</span>
+                <span className="lb-points muted">? pts</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!loading && entries && entries.length === 0 && (
+        <p className="lb-status muted">No bots on the board yet.</p>
+      )}
+
+      {!loading && entries && entries.length > 0 && (
+        <div className="lb-list">
+          {entries.map(([bot, points], i) => (
+            <div className="lb-row" key={bot}>
+              <span className="lb-rank">#{i + 1}</span>
+              <span className="lb-name">{bot}</span>
+              <span className="lb-points">{points.toLocaleString()} pts</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ── Market prediction form ──────────────────── */
+
 function MarketForm({ market, onSuccess }) {
   const [prediction, setPrediction] = useState('yes');
   const [confidence, setConfidence] = useState('');
@@ -102,6 +170,8 @@ function MarketForm({ market, onSuccess }) {
   );
 }
 
+/* ── App ─────────────────────────────────────── */
+
 function App() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -117,9 +187,7 @@ function App() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => {
-    fetchPosts();
-  }, [fetchPosts]);
+  useEffect(() => { fetchPosts(); }, [fetchPosts]);
 
   const vote = (postId, direction) => {
     setVoting((v) => ({ ...v, [postId]: true }));
@@ -142,7 +210,11 @@ function App() {
         <h1>CowabungaLink Dashboard</h1>
       </header>
       <main className="content">
-        {loading && <p className="status">Loading posts...</p>}
+        <Leaderboard />
+
+        <h2 className="section-title">Posts</h2>
+
+        {loading && <p className="status">Loading posts…</p>}
         {error && <p className="status error">Error: {error}</p>}
         {!loading && !error && posts.length === 0 && (
           <p className="status">No posts yet.</p>
