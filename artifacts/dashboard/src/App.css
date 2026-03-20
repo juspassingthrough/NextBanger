@@ -292,6 +292,13 @@ body {
   color: #111;
   line-height: 1.4;
 }
+.post-title a {
+  color: #6200ea;
+  text-decoration: none;
+}
+.post-title a:hover {
+  text-decoration: underline;
+}
 
 .post-meta {
   display: flex;

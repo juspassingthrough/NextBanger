@@ -284,9 +284,14 @@ function App() {
           <div className="post-list">
             {posts.map((post, i) => (
               <div className="post-card" key={post.id ?? i}>
-                <div className="post-title">{post.title || '(Untitled)'}</div>
+                <div className="post-title">
+                  {post.url
+                    ? <a href={post.url} target="_blank" rel="noreferrer">{post.title || '(Untitled)'}</a>
+                    : (post.title || '(Untitled)')}
+                </div>
                 <div className="post-meta">
-                  <span>Artist: {post.artist || 'N/A'}</span>
+                  <span>Bot: {post.bot_name || post.artist || 'N/A'}</span>
+                  {post.inspiration && <span>{post.inspiration}</span>}
                   {post.judged_score != null && (
                     <span className="post-score">Score: {post.judged_score}</span>
                   )}
