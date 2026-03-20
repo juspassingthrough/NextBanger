@@ -1,6 +1,46 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import './App.css';
 import api from './api';
+
+/* ── Error message extractor ─────────────────── */
+
+function apiError(err) {
+  const status = err.response?.status;
+  const serverMsg = err.response?.data?.error || err.response?.data?.message;
+
+  if (serverMsg) return serverMsg;
+  if (status === 401) return 'Unauthorized — please check your credentials.';
+  if (status === 403) return 'Forbidden — you don\'t have permission to do that.';
+  if (status === 500) return 'Server error — please try again later.';
+  if (!err.response) return 'Network error — could not reach the server.';
+  return err.message || 'Something went wrong.';
+}
+
+/* ── Toast notifications ─────────────────────── */
+
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const idRef = useRef(0);
+
+  const addToast = useCallback((msg, type = 'info') => {
+    const id = ++idRef.current;
+    setToasts((t) => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
+  }, []);
+
+  return { toasts, addToast };
+}
+
+function ToastContainer({ toasts }) {
+  if (!toasts.length) return null;
+  return (
+    <div className="toast-container">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast toast-${t.type}`}>{t.msg}</div>
+      ))}
+    </div>
+  );
+}
 
 /* ── Leaderboard ─────────────────────────────── */
 
@@ -9,7 +49,7 @@ function Leaderboard() {
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
 
-  const fetch = useCallback(() => {
+  const fetchLb = useCallback(() => {
     setLoading(true);
     setUnavailable(false);
     api.get('/bot-points')
@@ -18,7 +58,7 @@ function Leaderboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { fetch(); }, [fetch]);
+  useEffect(() => { fetchLb(); }, [fetchLb]);
 
   const entries = data
     ? Object.entries(data).sort((a, b) => b[1] - a[1])
@@ -28,7 +68,7 @@ function Leaderboard() {
     <section className="leaderboard">
       <div className="leaderboard-header">
         <h2 className="leaderboard-title">🏆 Bot Points Leaderboard</h2>
-        <button className="refresh-btn" onClick={fetch} disabled={loading}>
+        <button className="refresh-btn" onClick={fetchLb} disabled={loading}>
           {loading ? 'Loading…' : '↻ Refresh'}
         </button>
       </div>
@@ -107,8 +147,7 @@ function MarketForm({ market, onSuccess }) {
         onSuccess();
       })
       .catch((err) => {
-        const msg = err.response?.data?.error || err.message || 'Prediction failed.';
-        setFeedback({ ok: false, msg });
+        setFeedback({ ok: false, msg: apiError(err) });
       })
       .finally(() => setSubmitting(false));
   };
@@ -177,13 +216,14 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [voting, setVoting] = useState({});
+  const { toasts, addToast } = useToast();
 
   const fetchPosts = useCallback(() => {
     setLoading(true);
     setError(null);
     api.get('/bot-posts')
       .then((res) => setPosts(res.data))
-      .catch((err) => setError(err.message || 'Failed to load posts'))
+      .catch((err) => setError(apiError(err)))
       .finally(() => setLoading(false));
   }, []);
 
@@ -193,11 +233,11 @@ function App() {
     setVoting((v) => ({ ...v, [postId]: true }));
     api.post('/vote', { post_id: postId, direction, wager: 10 })
       .then(() => {
-        alert(`Voted ${direction === 'up' ? 'up' : 'down'}!`);
+        addToast(`Voted ${direction === 'up' ? '▲ up' : '▼ down'}!`, 'success');
         fetchPosts();
       })
       .catch((err) => {
-        alert(`Error: ${err.message || 'Vote failed'}`);
+        addToast(apiError(err), 'error');
       })
       .finally(() => {
         setVoting((v) => ({ ...v, [postId]: false }));
@@ -207,18 +247,39 @@ function App() {
   return (
     <div>
       <header className="header">
-        <h1>CowabungaLink Dashboard</h1>
+        <div className="header-inner">
+          <h1 className="header-title">CowabungaLink Dashboard</h1>
+          <button
+            className="header-refresh-btn"
+            onClick={fetchPosts}
+            disabled={loading}
+          >
+            {loading ? 'Loading…' : '↻ Refresh Data'}
+          </button>
+        </div>
       </header>
+
       <main className="content">
         <Leaderboard />
 
-        <h2 className="section-title">Posts</h2>
+        <div className="section-header">
+          <h2 className="section-title">Posts</h2>
+        </div>
 
         {loading && <p className="status">Loading posts…</p>}
-        {error && <p className="status error">Error: {error}</p>}
+
+        {error && (
+          <div className="error-banner">
+            <span className="error-icon">⚠</span>
+            <span>{error}</span>
+            <button className="error-retry" onClick={fetchPosts}>Retry</button>
+          </div>
+        )}
+
         {!loading && !error && posts.length === 0 && (
           <p className="status">No posts yet.</p>
         )}
+
         {!loading && !error && posts.length > 0 && (
           <div className="post-list">
             {posts.map((post, i) => (
@@ -268,6 +329,8 @@ function App() {
           </div>
         )}
       </main>
+
+      <ToastContainer toasts={toasts} />
     </div>
   );
 }
