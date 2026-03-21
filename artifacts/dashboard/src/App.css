@@ -485,6 +485,112 @@ body {
   border: 1px solid #fecdd3;
 }
 
+/* ── Section actions (refresh button + timestamp) ── */
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.last-refreshed {
+  font-size: 11px;
+  color: #aaa;
+  font-style: italic;
+}
+
+.refresh-now-btn {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border: 2px solid #7c3aed;
+  border-radius: 8px;
+  background: #7c3aed;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s, transform 0.1s;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(124, 58, 237, 0.3);
+}
+
+.refresh-now-btn:hover:not(:disabled) {
+  background: #6d28d9;
+  border-color: #6d28d9;
+  transform: translateY(-1px);
+}
+
+.refresh-now-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.refresh-now-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ── Post ID ─────────────────────────────────── */
+
+.post-id {
+  font-size: 11px;
+  font-weight: 600;
+  color: #bbb;
+  font-family: monospace;
+}
+
+/* ── Bot activity bar ────────────────────────── */
+
+.bot-activity-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.bot-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.bota-badge {
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
+}
+
+.botb-badge {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+/* ── Market bot predictions ──────────────────── */
+
+.market-predictions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.market-pred-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+  white-space: nowrap;
+}
+
 /* ── Responsive ─────────────────────────────── */
 
 @media (max-width: 600px) {

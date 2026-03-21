@@ -209,12 +209,54 @@ function MarketForm({ market, onSuccess }) {
   );
 }
 
+/* ── Bot activity badges ─────────────────────── */
+
+function BotActivityBar({ post }) {
+  const upvotes =
+    post.upvotes ?? post.upvote_count ?? post.vote_count ?? post.votes ?? null;
+
+  const predictions = Array.isArray(post.predictions) ? post.predictions : [];
+
+  const botBPredictions = predictions.filter(
+    (p) =>
+      p.bot_name === 'BotB' ||
+      p.bot === 'BotB' ||
+      (p.bot_id && String(p.bot_id) === '2')
+  );
+
+  const hasUpvotes = upvotes !== null && upvotes !== undefined;
+  const hasPredictions = botBPredictions.length > 0;
+
+  if (!hasUpvotes && !hasPredictions) return null;
+
+  return (
+    <div className="bot-activity-bar">
+      {hasUpvotes && (
+        <span className="bot-badge bota-badge" title="BotA upvotes">
+          🤖 BotA · ▲ {Number(upvotes).toLocaleString()} upvote{Number(upvotes) !== 1 ? 's' : ''}
+        </span>
+      )}
+      {botBPredictions.map((p, i) => {
+        const conf = p.confidence ?? p.confidence_pct ?? '?';
+        const pts = p.points ?? p.wager ?? p.amount ?? '?';
+        const pred = p.prediction ?? p.outcome ?? 'yes';
+        return (
+          <span key={i} className="bot-badge botb-badge" title="BotB prediction">
+            🤖 BotB · {pred} · {conf}% confidence · {pts} pts
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 /* ── App ─────────────────────────────────────── */
 
 function App() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [lastRefreshed, setLastRefreshed] = useState(null);
   const [voting, setVoting] = useState({});
   const { toasts, addToast } = useToast();
 
@@ -222,7 +264,10 @@ function App() {
     setLoading(true);
     setError(null);
     api.get('/bot-posts')
-      .then((res) => setPosts(res.data))
+      .then((res) => {
+        setPosts(res.data);
+        setLastRefreshed(new Date());
+      })
       .catch((err) => setError(apiError(err)))
       .finally(() => setLoading(false));
   }, []);
@@ -264,6 +309,20 @@ function App() {
 
         <div className="section-header">
           <h2 className="section-title">Posts</h2>
+          <div className="section-actions">
+            {lastRefreshed && (
+              <span className="last-refreshed">
+                Last updated: {lastRefreshed.toLocaleTimeString()}
+              </span>
+            )}
+            <button
+              className="refresh-now-btn"
+              onClick={fetchPosts}
+              disabled={loading}
+            >
+              {loading ? '⏳ Loading…' : '🔄 Refresh Data Now'}
+            </button>
+          </div>
         </div>
 
         {loading && <p className="status">Loading posts…</p>}
@@ -290,12 +349,15 @@ function App() {
                     : (post.title || '(Untitled)')}
                 </div>
                 <div className="post-meta">
+                  {post.id && <span className="post-id">ID: {post.id}</span>}
                   <span>Bot: {post.bot_name || post.artist || 'N/A'}</span>
                   {post.inspiration && <span>{post.inspiration}</span>}
                   {post.judged_score != null && (
                     <span className="post-score">Score: {post.judged_score}</span>
                   )}
                 </div>
+
+                <BotActivityBar post={post} />
 
                 <div className="post-actions">
                   <button
@@ -324,6 +386,21 @@ function App() {
                             <span className="market-type">{market.type}</span>
                           )}
                         </div>
+                        {Array.isArray(market.predictions) && market.predictions.length > 0 && (
+                          <div className="market-predictions">
+                            {market.predictions.map((p, pi) => {
+                              const conf = p.confidence ?? p.confidence_pct ?? '?';
+                              const pts = p.points ?? p.wager ?? p.amount ?? '?';
+                              const pred = p.prediction ?? p.outcome ?? '?';
+                              const bot = p.bot_name ?? p.bot ?? `Bot #${pi + 1}`;
+                              return (
+                                <span key={pi} className="market-pred-badge">
+                                  🤖 {bot}: {pred} · {conf}% · {pts} pts
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                         <MarketForm market={market} onSuccess={fetchPosts} />
                       </div>
                     ))}
