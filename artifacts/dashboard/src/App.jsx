@@ -272,7 +272,11 @@ function App() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { fetchPosts(); }, [fetchPosts]);
+  useEffect(() => {
+    fetchPosts();
+    const interval = setInterval(fetchPosts, 15000);
+    return () => clearInterval(interval);
+  }, [fetchPosts]);
 
   const vote = (postId, direction) => {
     setVoting((v) => ({ ...v, [postId]: true }));
