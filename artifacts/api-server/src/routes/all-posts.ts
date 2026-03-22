@@ -3,57 +3,50 @@ import { Router } from "express";
 const router = Router();
 const EXTERNAL = "http://24.144.81.106:3000";
 
+function parseJsonField(value: unknown): any[] {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string" && value.trim().startsWith("[")) {
+    try { return JSON.parse(value); } catch { return []; }
+  }
+  return [];
+}
+
+function deduplicateById(arr: any[]): any[] {
+  const seen = new Set();
+  return arr.filter((item) => {
+    if (item?.id == null) return true;
+    if (seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
+}
+
 router.get("/all-posts", async (req, res) => {
   const t = Date.now();
-
   try {
-    const postsResp = await fetch(`${EXTERNAL}/api/all-posts?t=${t}`);
-    if (!postsResp.ok) {
-      res.status(postsResp.status).json({ error: "Failed to fetch posts from upstream" });
+    const upstream = await fetch(`${EXTERNAL}/api/all-posts?t=${t}`);
+    if (!upstream.ok) {
+      res.status(upstream.status).json({ error: "Upstream /api/all-posts failed" });
       return;
     }
-    const posts: any[] = await postsResp.json();
+    const raw: any[] = await upstream.json();
 
-    const [marketsResult, predsResult] = await Promise.allSettled([
-      fetch(`${EXTERNAL}/api/markets?t=${t}`),
-      fetch(`${EXTERNAL}/api/bot-predictions?t=${t}`),
-    ]);
+    const seen = new Set<number>();
+    const data = raw
+      .map((post) => ({
+        ...post,
+        markets: deduplicateById(parseJsonField(post.markets)),
+        bot_predictions: deduplicateById(parseJsonField(post.bot_predictions)),
+      }))
+      .filter((post) => {
+        if (seen.has(post.id)) return false;
+        seen.add(post.id);
+        return true;
+      });
 
-    let allMarkets: any[] = [];
-    let allPredictions: any[] = [];
-
-    if (marketsResult.status === "fulfilled" && marketsResult.value.ok) {
-      allMarkets = await marketsResult.value.json();
-    }
-    if (predsResult.status === "fulfilled" && predsResult.value.ok) {
-      allPredictions = await predsResult.value.json();
-    }
-
-    const marketsByPostId = new Map<number, any[]>();
-    for (const m of allMarkets) {
-      const pid = Number(m.post_id);
-      if (!marketsByPostId.has(pid)) marketsByPostId.set(pid, []);
-      marketsByPostId.get(pid)!.push(m);
-    }
-
-    const predsByMarketId = new Map<number, any[]>();
-    for (const p of allPredictions) {
-      const mid = Number(p.market_id);
-      if (!predsByMarketId.has(mid)) predsByMarketId.set(mid, []);
-      predsByMarketId.get(mid)!.push(p);
-    }
-
-    const enriched = posts.map((post: any) => {
-      const markets = marketsByPostId.get(Number(post.id)) ?? [];
-      const bot_predictions = markets.flatMap(
-        (m: any) => predsByMarketId.get(Number(m.id)) ?? []
-      );
-      return { ...post, markets, bot_predictions };
-    });
-
-    res.json(enriched);
+    res.json(data);
   } catch (err: any) {
-    res.status(500).json({ error: "Enrichment failed", detail: err?.message });
+    res.status(502).json({ error: "Could not reach upstream API", detail: err?.message });
   }
 });
 

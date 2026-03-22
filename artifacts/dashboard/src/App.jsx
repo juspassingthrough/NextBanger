@@ -224,14 +224,13 @@ function BotActivityBar({ post }) {
       ? post.upvotes
       : null;
 
-  const predictions = Array.isArray(post.predictions) ? post.predictions : [];
-
-  const botBPredictions = predictions.filter(
-    (p) =>
-      p.bot_name === 'BotB' ||
-      p.bot === 'BotB' ||
-      (p.bot_id && String(p.bot_id) === '2')
-  );
+  const botBPredictions = Array.isArray(post.bot_predictions)
+    ? post.bot_predictions
+    : Array.isArray(post.predictions)
+      ? post.predictions.filter(
+          (p) => p.bot_name === 'BotB' || p.bot === 'BotB' || String(p.bot_id) === '2'
+        )
+      : [];
 
   const hasUpvoteActivity = upvoteCount !== null || upvoteStr !== null;
   const hasPredictions = botBPredictions.length > 0;
@@ -361,8 +360,8 @@ function App() {
             {posts.map((post, i) => (
               <div className="post-card" key={post.id ?? i}>
                 <div className="post-title">
-                  {post.url
-                    ? <a href={post.url} target="_blank" rel="noreferrer">{post.title || '(Untitled)'}</a>
+                  {(post.youtube_url || post.url)
+                    ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">{post.title || '(Untitled)'}</a>
                     : (post.title || '(Untitled)')}
                 </div>
                 <div className="post-meta">
@@ -395,32 +394,48 @@ function App() {
 
                 {Array.isArray(post.markets) && post.markets.length > 0 && (
                   <div className="markets">
-                    {post.markets.map((market, mi) => (
-                      <div className="market" key={market.id ?? mi}>
-                        <div className="market-header">
-                          <span className="market-question">{market.question}</span>
-                          {market.type && (
-                            <span className="market-type">{market.type}</span>
-                          )}
-                        </div>
-                        {Array.isArray(market.predictions) && market.predictions.length > 0 && (
-                          <div className="market-predictions">
-                            {market.predictions.map((p, pi) => {
-                              const conf = p.confidence ?? p.confidence_pct ?? '?';
-                              const pts = p.points ?? p.wager ?? p.amount ?? '?';
-                              const pred = p.prediction ?? p.outcome ?? '?';
-                              const bot = p.bot_name ?? p.bot ?? `Bot #${pi + 1}`;
-                              return (
-                                <span key={pi} className="market-pred-badge">
-                                  🤖 {bot}: {pred} · {conf}% · {pts} pts
-                                </span>
-                              );
-                            })}
+                    <div className="markets-label">Prediction Markets</div>
+                    {post.markets.map((market, mi) => {
+                      const marketType = market.market_type || market.type;
+                      const marketPreds = Array.isArray(post.bot_predictions)
+                        ? post.bot_predictions.filter(
+                            (p) => !p.market_id || Number(p.market_id) === Number(market.id)
+                          )
+                        : Array.isArray(market.predictions)
+                          ? market.predictions
+                          : [];
+                      return (
+                        <div className="market" key={`market-${post.id}-${market.id ?? mi}`}>
+                          <div className="market-header">
+                            <span className="market-question">{market.question}</span>
+                            {marketType && (
+                              <span className="market-type">{marketType}</span>
+                            )}
+                            {market.threshold != null && (
+                              <span className="market-threshold">
+                                {Number(market.threshold).toLocaleString()} views
+                              </span>
+                            )}
                           </div>
-                        )}
-                        <MarketForm market={market} onSuccess={fetchPosts} />
-                      </div>
-                    ))}
+                          {marketPreds.length > 0 && (
+                            <div className="market-predictions">
+                              {marketPreds.map((p, pi) => {
+                                const conf = p.confidence ?? '?';
+                                const pts = p.wager ?? p.points ?? p.amount ?? '?';
+                                const pred = (p.prediction ?? p.outcome ?? '?').toUpperCase();
+                                const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
+                                return (
+                                  <span key={key} className="market-pred-badge">
+                                    🤖 BotB predicts {pred} — {pts} pts, {conf}% confidence
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                          <MarketForm market={market} onSuccess={fetchPosts} />
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

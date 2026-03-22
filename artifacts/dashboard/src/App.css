@@ -581,13 +581,33 @@ body {
 }
 
 .market-pred-badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
-  padding: 3px 9px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: #f0fdf4;
   color: #166534;
   border: 1px solid #bbf7d0;
+  white-space: nowrap;
+}
+
+.markets-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #999;
+  margin-bottom: 8px;
+}
+
+.market-threshold {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fef9c3;
+  color: #854d0e;
+  border: 1px solid #fde68a;
   white-space: nowrap;
 }
 
