@@ -1,0 +1,57 @@
+Please update the /api/all-posts endpoint in my backend (likely api-server.js or server.js) so it returns not only the posts and upvotes, but also the related prediction markets and BotB predictions for each post.
+
+Current endpoint returns:
+- posts table fields (id, youtube_url, title, artist, judged_score, judged_reasoning, created_at)
+- upvote_count
+- upvotes (string like "BotA up 20")
+
+We need to also include for each post:
+- markets: array of objects from markets table where post_id matches
+  (fields: id, post_id, question, market_type, threshold, resolves_at, resolved, outcome, last_views, last_likes, created_at)
+- bot_predictions: array of objects from bot_predictions table where market_id matches any of the post's markets
+  (fields: id, market_id, bot_id, prediction, confidence, wager, created_at)
+
+Best way: Use SQL JOINs or subqueries to fetch everything in one query, or do multiple queries and combine in JS.
+
+Example desired output structure per post:
+{
+  "id": 189,
+  "youtube_url": "...",
+  "title": "...",
+  "upvote_count": 1,
+  "upvotes": "BotA up 20",
+  "markets": [
+    {
+      "id": 211,
+      "question": "Will \"Sakhiye Video Song ...\" reach 50k views in the next 7 days?",
+      "market_type": "short-term",
+      "threshold": 50000,
+      ...
+    },
+    {
+      "id": 212,
+      "question": "Will \"Sakhiye Video Song ...\" become a cult classic (100k+ views)?",
+      "market_type": "cult",
+      ...
+    }
+  ],
+  "bot_predictions": [
+    {
+      "market_id": 211,
+      "bot_id": "BotB",
+      "prediction": "yes",
+      "confidence": 75,
+      "wager": 50,
+      ...
+    }
+  ]
+}
+
+After update:
+- Test the endpoint directly: http://24.144.81.106:3000/api/all-posts?t=999999
+- It should now include "markets" and "bot_predictions" arrays for posts that have them
+- Replit preview should then show the prediction questions again (assuming frontend already renders them when present)
+
+If frontend needs adjustment to display markets/predictions, let me know what file handles rendering and I can suggest changes.
+
+Keep the existing posts + upvotes working — just add the markets and predictions.
