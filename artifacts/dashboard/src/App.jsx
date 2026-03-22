@@ -212,8 +212,17 @@ function MarketForm({ market, onSuccess }) {
 /* ── Bot activity badges ─────────────────────── */
 
 function BotActivityBar({ post }) {
-  const upvotes =
-    post.upvotes ?? post.upvote_count ?? post.vote_count ?? post.votes ?? null;
+  const upvoteCount =
+    (post.upvote_count != null && !isNaN(Number(post.upvote_count)))
+      ? Number(post.upvote_count)
+      : (post.vote_count != null && !isNaN(Number(post.vote_count)))
+        ? Number(post.vote_count)
+        : null;
+
+  const upvoteStr =
+    typeof post.upvotes === 'string' && post.upvotes.trim() !== ''
+      ? post.upvotes
+      : null;
 
   const predictions = Array.isArray(post.predictions) ? post.predictions : [];
 
@@ -224,16 +233,19 @@ function BotActivityBar({ post }) {
       (p.bot_id && String(p.bot_id) === '2')
   );
 
-  const hasUpvotes = upvotes !== null && upvotes !== undefined;
+  const hasUpvoteActivity = upvoteCount !== null || upvoteStr !== null;
   const hasPredictions = botBPredictions.length > 0;
 
-  if (!hasUpvotes && !hasPredictions) return null;
+  if (!hasUpvoteActivity && !hasPredictions) return null;
 
   return (
     <div className="bot-activity-bar">
-      {hasUpvotes && (
+      {hasUpvoteActivity && (
         <span className="bot-badge bota-badge" title="BotA upvotes">
-          🤖 BotA · ▲ {Number(upvotes).toLocaleString()} upvote{Number(upvotes) !== 1 ? 's' : ''}
+          🤖 BotA · ▲{' '}
+          {upvoteCount !== null
+            ? `${upvoteCount.toLocaleString()} upvote${upvoteCount !== 1 ? 's' : ''}`
+            : upvoteStr}
         </span>
       )}
       {botBPredictions.map((p, i) => {
@@ -263,7 +275,8 @@ function App() {
   const fetchPosts = useCallback(() => {
     setLoading(true);
     setError(null);
-    api.get('/bot-posts')
+    console.log('Fetching from /all-posts');
+    api.get('/all-posts')
       .then((res) => {
         setPosts(res.data);
         setLastRefreshed(new Date());
