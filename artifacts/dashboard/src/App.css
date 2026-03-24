@@ -159,6 +159,17 @@ body {
   box-shadow: 0 0 6px var(--green);
 }
 
+.tb-light.syncing {
+  background: var(--orange);
+  box-shadow: 0 0 6px var(--orange);
+  animation: blink 0.6s ease-in-out infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
 .tb-timestamp {
   font-size: 11px;
   color: var(--text-dim);

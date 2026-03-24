@@ -221,14 +221,14 @@ function BotActivityBar({ post }) {
 
 /* ── Posts view ──────────────────────────────────────────── */
 
-function PostsView({ posts, loading, error, voting, fetchPosts, vote }) {
+function PostsView({ posts, loading, refreshing, error, voting, fetchPosts, vote }) {
   return (
     <>
       <div className="rack-header">
         <span className="rack-title">Bot Posts</span>
         <div className="rack-controls">
-          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading}>
-            {loading ? '⏳ Syncing…' : '▶ REFRESH'}
+          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
+            {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
           </button>
         </div>
       </div>
@@ -304,7 +304,7 @@ function PostsView({ posts, loading, error, voting, fetchPosts, vote }) {
 
 /* ── Markets view ────────────────────────────────────────── */
 
-function MarketsView({ posts, loading, error, fetchPosts }) {
+function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
   const allMarkets = [];
   posts.forEach((post, pi) => {
     if (!Array.isArray(post.markets)) return;
@@ -329,8 +329,8 @@ function MarketsView({ posts, loading, error, fetchPosts }) {
             <span>{marketCount.toString().padStart(3, '0')}</span>
             <span className="lcd-label">markets</span>
           </div>
-          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading}>
-            {loading ? '⏳ Syncing…' : '▶ REFRESH'}
+          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
+            {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
           </button>
         </div>
       </div>
@@ -415,24 +415,37 @@ function MarketsView({ posts, loading, error, fetchPosts }) {
 
 function App() {
   const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true);   // true only on first load
+  const [refreshing, setRefreshing] = useState(false); // silent background poll
   const [error, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const [voting, setVoting] = useState({});
   const [activeTab, setActiveTab] = useState('posts');
   const { toasts, addToast } = useToast();
+  const isFirstLoad = useRef(true);
 
-  const fetchPosts = useCallback(() => {
-    setLoading(true);
+  const fetchPosts = useCallback((silent = false) => {
+    if (isFirstLoad.current) {
+      setLoading(true);
+    } else {
+      setRefreshing(true);
+    }
     setError(null);
     console.log('Fetching from /all-posts');
     api.get('/all-posts')
       .then((res) => {
         setPosts(res.data);
         setLastRefreshed(new Date());
+        isFirstLoad.current = false;
       })
-      .catch((err) => setError(apiError(err)))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        // Only show error banner if we have no data to show
+        if (isFirstLoad.current) setError(apiError(err));
+      })
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -474,11 +487,11 @@ function App() {
       {/* ── Toolbar ── */}
       <div className="toolbar">
         <div className="toolbar-inner">
-          <button className="tb-btn" onClick={fetchPosts} disabled={loading}>
-            ↻ SYNC
+          <button className="tb-btn" onClick={fetchPosts} disabled={loading || refreshing}>
+            {refreshing ? '↻ SYNCING…' : '↻ SYNC'}
           </button>
           <div className="tb-sep" />
-          <span className="tb-light on" title="Connected" />
+          <span className={`tb-light ${refreshing ? 'syncing' : 'on'}`} title={refreshing ? 'Syncing…' : 'Connected'} />
           <span className="tb-timestamp">
             {lastRefreshed ? lastRefreshed.toLocaleTimeString() : '—'}
           </span>
@@ -517,6 +530,7 @@ function App() {
           <PostsView
             posts={posts}
             loading={loading}
+            refreshing={refreshing}
             error={error}
             voting={voting}
             fetchPosts={fetchPosts}
@@ -528,6 +542,7 @@ function App() {
           <MarketsView
             posts={posts}
             loading={loading}
+            refreshing={refreshing}
             error={error}
             fetchPosts={fetchPosts}
           />
