@@ -487,10 +487,6 @@ function App() {
       {/* ── Toolbar ── */}
       <div className="toolbar">
         <div className="toolbar-inner">
-          <button className="tb-btn" onClick={fetchPosts} disabled={loading || refreshing}>
-            {refreshing ? '↻ SYNCING…' : '↻ SYNC'}
-          </button>
-          <div className="tb-sep" />
           <span className={`tb-light ${refreshing ? 'syncing' : 'on'}`} title={refreshing ? 'Syncing…' : 'Connected'} />
           <span className="tb-timestamp">
             {lastRefreshed ? lastRefreshed.toLocaleTimeString() : '—'}
