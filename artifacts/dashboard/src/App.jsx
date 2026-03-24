@@ -501,7 +501,7 @@ function App() {
             <span className="tab-count">{posts.length}</span>
           </button>
           <button
-            className={`tab-btn ${activeTab === 'markets' ? 'tab-active' : ''}`}
+            className={`tab-btn tab-markets ${activeTab === 'markets' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('markets')}
           >
             PREDICTION MARKETS
