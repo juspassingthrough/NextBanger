@@ -572,7 +572,6 @@ function App() {
             onClick={() => setActiveTab('posts')}
           >
             BOT POSTS
-            <span className="tab-count">{posts.length}</span>
           </button>
           <button
             className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
