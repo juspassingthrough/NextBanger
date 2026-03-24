@@ -21,6 +21,20 @@ function deduplicateById(arr: any[]): any[] {
   });
 }
 
+function renameCult(str: string): string {
+  return str
+    .replace(/\bcult classic\b/gi, "cold start classic")
+    .replace(/\bcult\b/gi, "cold start classic");
+}
+
+function transformMarket(m: any): any {
+  return {
+    ...m,
+    market_type: m.market_type ? renameCult(m.market_type) : m.market_type,
+    question: m.question ? renameCult(m.question) : m.question,
+  };
+}
+
 router.get("/all-posts", async (req, res) => {
   const t = Date.now();
   try {
@@ -35,7 +49,7 @@ router.get("/all-posts", async (req, res) => {
     const data = raw
       .map((post) => ({
         ...post,
-        markets: deduplicateById(parseJsonField(post.markets)),
+        markets: deduplicateById(parseJsonField(post.markets)).map(transformMarket),
         bot_predictions: deduplicateById(parseJsonField(post.bot_predictions)),
       }))
       .filter((post) => {
