@@ -190,6 +190,123 @@ body {
   letter-spacing: 0.5px;
 }
 
+/* ── Tab bar ─────────────────────────────────────────────── */
+.tab-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab-bar-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 12px;
+  gap: 2px;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 8px 16px 7px;
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.1s, border-color 0.1s;
+  position: relative;
+  top: 1px;
+}
+
+.tab-btn:hover { color: var(--text); }
+
+.tab-btn.tab-active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+}
+
+.tab-count {
+  font-family: 'VT323', monospace;
+  font-size: 14px;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  padding: 0 5px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  line-height: 1.3;
+}
+
+.tab-btn.tab-active .tab-count {
+  color: var(--lcd-fg);
+  background: var(--lcd-bg);
+  border-color: #1e3a08;
+}
+
+/* ── Market card (markets view) ──────────────────────────── */
+.market-card-header {
+  display: flex;
+  align-items: stretch;
+  min-height: 56px;
+}
+
+.market-card-body {
+  flex: 1;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.market-question-lg {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.market-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+.market-card-track {
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 360px;
+}
+
+.market-card-track a { color: var(--text-dim); text-decoration: none; }
+.market-card-track a:hover { color: var(--orange); }
+
+.market-card-tags {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 10px 6px 0;
+  flex-shrink: 0;
+  align-items: flex-end;
+}
+
 /* ── Content ─────────────────────────────────────────────── */
 .content {
   max-width: 900px;

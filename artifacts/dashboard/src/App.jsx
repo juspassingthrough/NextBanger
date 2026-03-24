@@ -71,7 +71,6 @@ function Leaderboard() {
       </div>
       <div className="leaderboard-body">
         {loading && <p className="lb-status">Loading…</p>}
-
         {!loading && unavailable && (
           <div className="lb-list">
             {['BotA', 'BotB', 'BotC'].map((name, i) => (
@@ -83,11 +82,9 @@ function Leaderboard() {
             ))}
           </div>
         )}
-
         {!loading && entries && entries.length === 0 && (
           <p className="lb-status muted">No entries yet.</p>
         )}
-
         {!loading && entries && entries.length > 0 && (
           <div className="lb-list">
             {entries.map(([bot, points], i) => (
@@ -129,7 +126,7 @@ function MarketForm({ market, onSuccess }) {
     setSubmitting(true);
     api.post('/make-prediction', { market_id: market.id, prediction, confidence: conf, wager: wag })
       .then(() => {
-        setFeedback({ ok: true, msg: `Placed: ${prediction.toUpperCase()} · ${conf}% · ${wag} pts` });
+        setFeedback({ ok: true, msg: `Placed: ${prediction.toUpperCase()} · ${conf}% · ${wag}pts` });
         setConfidence('');
         setWager('');
         onSuccess();
@@ -222,6 +219,198 @@ function BotActivityBar({ post }) {
   );
 }
 
+/* ── Posts view ──────────────────────────────────────────── */
+
+function PostsView({ posts, loading, error, voting, fetchPosts, vote }) {
+  return (
+    <>
+      <div className="rack-header">
+        <span className="rack-title">Bot Posts</span>
+        <div className="rack-controls">
+          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading}>
+            {loading ? '⏳ Syncing…' : '▶ REFRESH'}
+          </button>
+        </div>
+      </div>
+
+      {loading && <p className="status">Loading posts…</p>}
+
+      {error && (
+        <div className="error-banner">
+          <span className="error-icon">⚠</span>
+          <span>{error}</span>
+          <button className="error-retry" onClick={fetchPosts}>RETRY</button>
+        </div>
+      )}
+
+      {!loading && !error && posts.length === 0 && (
+        <p className="status">No posts loaded.</p>
+      )}
+
+      {!loading && !error && posts.length > 0 && (
+        <div className="post-list">
+          {posts.map((post, i) => (
+            <div
+              className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
+              key={post.id ?? i}
+            >
+              <div className="channel-strip">
+                <div className="channel-color-btn" />
+                <div className="channel-main">
+                  <div className="post-title">
+                    {(post.youtube_url || post.url)
+                      ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
+                          {post.title || '(Untitled)'}
+                        </a>
+                      : (post.title || '(Untitled)')}
+                  </div>
+                  <div className="post-meta">
+                    {post.id && <span className="post-id">#{post.id}</span>}
+                    <span>{post.bot_name || post.artist || 'Unknown'}</span>
+                  </div>
+                </div>
+
+                {post.judged_score != null && (
+                  <div className="channel-score-col">
+                    <div className="post-score">
+                      <span>{Number(post.judged_score).toFixed(1)}</span>
+                      <span className="post-score-label">score</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="channel-actions-col">
+                  <div className="post-actions">
+                    <button className="vote-btn up" disabled={voting[post.id]}
+                      onClick={() => vote(post.id, 'up')} title="Upvote">
+                      ▲ UP
+                    </button>
+                    <button className="vote-btn down" disabled={voting[post.id]}
+                      onClick={() => vote(post.id, 'down')} title="Downvote">
+                      ▼ DN
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <BotActivityBar post={post} />
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ── Markets view ────────────────────────────────────────── */
+
+function MarketsView({ posts, loading, error, fetchPosts }) {
+  const allMarkets = [];
+  posts.forEach((post, pi) => {
+    if (!Array.isArray(post.markets)) return;
+    post.markets.forEach((market, mi) => {
+      const preds = Array.isArray(post.bot_predictions)
+        ? post.bot_predictions.filter(
+            (p) => !p.market_id || Number(p.market_id) === Number(market.id)
+          )
+        : [];
+      allMarkets.push({ market, post, preds, colorClass: CHANNEL_COLORS[pi % CHANNEL_COLORS.length], mi });
+    });
+  });
+
+  const marketCount = allMarkets.length;
+
+  return (
+    <>
+      <div className="rack-header">
+        <span className="rack-title">Prediction Markets</span>
+        <div className="rack-controls">
+          <div className="lcd-display" style={{ fontSize: '16px' }}>
+            <span>{marketCount.toString().padStart(3, '0')}</span>
+            <span className="lcd-label">markets</span>
+          </div>
+          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading}>
+            {loading ? '⏳ Syncing…' : '▶ REFRESH'}
+          </button>
+        </div>
+      </div>
+
+      {loading && <p className="status">Loading markets…</p>}
+
+      {error && (
+        <div className="error-banner">
+          <span className="error-icon">⚠</span>
+          <span>{error}</span>
+          <button className="error-retry" onClick={fetchPosts}>RETRY</button>
+        </div>
+      )}
+
+      {!loading && !error && marketCount === 0 && (
+        <p className="status">No markets found.</p>
+      )}
+
+      {!loading && !error && marketCount > 0 && (
+        <div className="post-list">
+          {allMarkets.map(({ market, post, preds, colorClass, mi }) => {
+            const marketType = market.market_type || market.type;
+            return (
+              <div
+                className={`post-card ${colorClass}`}
+                key={`mkt-${post.id}-${market.id ?? mi}`}
+              >
+                <div className="market-card-header">
+                  <div className="channel-color-btn" />
+                  <div className="market-card-body">
+                    <div className="market-question-lg">{market.question}</div>
+                    <div className="market-card-meta">
+                      <span className="post-id">#{post.id}</span>
+                      <span className="market-card-track">
+                        {(post.youtube_url || post.url)
+                          ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
+                              {post.title || '(Untitled)'}
+                            </a>
+                          : (post.title || '(Untitled)')}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="market-card-tags">
+                    {marketType && (
+                      <span className="market-type">{marketType.toUpperCase()}</span>
+                    )}
+                    {market.threshold != null && (
+                      <span className="market-threshold">
+                        {Number(market.threshold).toLocaleString()} views
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {preds.length > 0 && (
+                  <div className="market-predictions" style={{ padding: '6px 15px' }}>
+                    {preds.map((p, pi) => {
+                      const conf = p.confidence ?? '?';
+                      const pts = p.wager ?? p.points ?? '?';
+                      const pred = (p.prediction ?? '?').toUpperCase();
+                      const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
+                      return (
+                        <span key={key} className="market-pred-badge">
+                          ◆ BotB: {pred} · {pts}pts · {conf}%
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <MarketForm market={market} onSuccess={fetchPosts} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
 /* ── App ─────────────────────────────────────────────────── */
 
 function App() {
@@ -230,6 +419,7 @@ function App() {
   const [error, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const [voting, setVoting] = useState({});
+  const [activeTab, setActiveTab] = useState('posts');
   const { toasts, addToast } = useToast();
 
   const fetchPosts = useCallback(() => {
@@ -261,6 +451,9 @@ function App() {
       .catch((err) => addToast(apiError(err), 'error'))
       .finally(() => setVoting((v) => ({ ...v, [postId]: false })));
   };
+
+  const marketCount = posts.reduce((n, p) =>
+    n + (Array.isArray(p.markets) ? p.markets.length : 0), 0);
 
   return (
     <div>
@@ -297,156 +490,53 @@ function App() {
         </div>
       </div>
 
+      {/* ── Tab bar ── */}
+      <div className="tab-bar">
+        <div className="tab-bar-inner">
+          <button
+            className={`tab-btn ${activeTab === 'posts' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('posts')}
+          >
+            BOT POSTS
+            <span className="tab-count">{posts.length}</span>
+          </button>
+          <button
+            className={`tab-btn ${activeTab === 'markets' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('markets')}
+          >
+            PREDICTION MARKETS
+            <span className="tab-count">{marketCount}</span>
+          </button>
+        </div>
+      </div>
+
       <main className="content">
         <Leaderboard />
 
-        {/* ── Channel Rack ── */}
-        <div className="rack-header">
-          <span className="rack-title">Channel Rack — All Posts</span>
-          <div className="rack-controls">
-            {lastRefreshed && (
-              <span className="last-refreshed">
-                {lastRefreshed.toLocaleTimeString()}
-              </span>
-            )}
-            <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading}>
-              {loading ? '⏳ Loading…' : '▶ REFRESH'}
-            </button>
-          </div>
-        </div>
-
-        {loading && <p className="status">Loading channel rack…</p>}
-
-        {error && (
-          <div className="error-banner">
-            <span className="error-icon">⚠</span>
-            <span>{error}</span>
-            <button className="error-retry" onClick={fetchPosts}>RETRY</button>
-          </div>
+        {activeTab === 'posts' && (
+          <PostsView
+            posts={posts}
+            loading={loading}
+            error={error}
+            voting={voting}
+            fetchPosts={fetchPosts}
+            vote={vote}
+          />
         )}
 
-        {!loading && !error && posts.length === 0 && (
-          <p className="status">No tracks loaded.</p>
-        )}
-
-        {!loading && !error && posts.length > 0 && (
-          <div className="post-list">
-            {posts.map((post, i) => (
-              <div
-                className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
-                key={post.id ?? i}
-              >
-                {/* Channel strip row */}
-                <div className="channel-strip">
-                  <div className="channel-color-btn" title="Channel color" />
-
-                  <div className="channel-main">
-                    <div className="post-title">
-                      {(post.youtube_url || post.url)
-                        ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                            {post.title || '(Untitled)'}
-                          </a>
-                        : (post.title || '(Untitled)')}
-                    </div>
-                    <div className="post-meta">
-                      {post.id && <span className="post-id">#{post.id}</span>}
-                      <span>{post.bot_name || post.artist || 'Unknown'}</span>
-                    </div>
-                  </div>
-
-                  {/* LCD score */}
-                  {post.judged_score != null && (
-                    <div className="channel-score-col">
-                      <div className="post-score">
-                        <span>{Number(post.judged_score).toFixed(1)}</span>
-                        <span className="post-score-label">score</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Step-pad vote buttons */}
-                  <div className="channel-actions-col">
-                    <div className="post-actions">
-                      <button
-                        className="vote-btn up"
-                        disabled={voting[post.id]}
-                        onClick={() => vote(post.id, 'up')}
-                        title="Upvote"
-                      >
-                        ▲ UP
-                      </button>
-                      <button
-                        className="vote-btn down"
-                        disabled={voting[post.id]}
-                        onClick={() => vote(post.id, 'down')}
-                        title="Downvote"
-                      >
-                        ▼ DN
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bot activity strip */}
-                <BotActivityBar post={post} />
-
-                {/* Prediction Markets */}
-                {Array.isArray(post.markets) && post.markets.length > 0 && (
-                  <div className="markets">
-                    <div className="markets-label">Prediction Markets</div>
-                    {post.markets.map((market, mi) => {
-                      const marketType = market.market_type || market.type;
-                      const marketPreds = Array.isArray(post.bot_predictions)
-                        ? post.bot_predictions.filter(
-                            (p) => !p.market_id || Number(p.market_id) === Number(market.id)
-                          )
-                        : Array.isArray(market.predictions)
-                          ? market.predictions
-                          : [];
-                      return (
-                        <div className="market" key={`market-${post.id}-${market.id ?? mi}`}>
-                          <div className="market-header">
-                            <span className="market-question">{market.question}</span>
-                            {marketType && (
-                              <span className="market-type">{marketType.toUpperCase()}</span>
-                            )}
-                            {market.threshold != null && (
-                              <span className="market-threshold">
-                                {Number(market.threshold).toLocaleString()} views
-                              </span>
-                            )}
-                          </div>
-                          {marketPreds.length > 0 && (
-                            <div className="market-predictions">
-                              {marketPreds.map((p, pi) => {
-                                const conf = p.confidence ?? '?';
-                                const pts = p.wager ?? p.points ?? '?';
-                                const pred = (p.prediction ?? '?').toUpperCase();
-                                const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
-                                return (
-                                  <span key={key} className="market-pred-badge">
-                                    ◆ BotB: {pred} · {pts}pts · {conf}%
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                          <MarketForm market={market} onSuccess={fetchPosts} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+        {activeTab === 'markets' && (
+          <MarketsView
+            posts={posts}
+            loading={loading}
+            error={error}
+            fetchPosts={fetchPosts}
+          />
         )}
       </main>
 
-      {/* ── Windows-style status bar ── */}
       <div className="statusbar">
-        <span className="statusbar-cell">🍓 CowabungaLink v1.0</span>
-        <span className="statusbar-cell">{posts.length} tracks</span>
+        <span className="statusbar-cell">CowabungaLink</span>
+        <span className="statusbar-cell">{posts.length} tracks · {marketCount} markets</span>
         <span className="statusbar-cell">
           {loading ? 'Syncing…' : lastRefreshed ? `Updated ${lastRefreshed.toLocaleTimeString()}` : 'Ready'}
         </span>
