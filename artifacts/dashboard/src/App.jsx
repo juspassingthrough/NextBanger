@@ -2,32 +2,29 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import './App.css';
 import api from './api';
 
-/* ── Error message extractor ─────────────────── */
+const CHANNEL_COLORS = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6'];
 
 function apiError(err) {
   const status = err.response?.status;
   const serverMsg = err.response?.data?.error || err.response?.data?.message;
-
   if (serverMsg) return serverMsg;
-  if (status === 401) return 'Unauthorized — please check your credentials.';
-  if (status === 403) return 'Forbidden — you don\'t have permission to do that.';
-  if (status === 500) return 'Server error — please try again later.';
-  if (!err.response) return 'Network error — could not reach the server.';
+  if (status === 401) return 'Unauthorized.';
+  if (status === 403) return 'Forbidden.';
+  if (status === 500) return 'Server error — try again.';
+  if (!err.response) return 'Network error — cannot reach server.';
   return err.message || 'Something went wrong.';
 }
 
-/* ── Toast notifications ─────────────────────── */
+/* ── Toasts ──────────────────────────────────────────────── */
 
 function useToast() {
   const [toasts, setToasts] = useState([]);
   const idRef = useRef(0);
-
   const addToast = useCallback((msg, type = 'info') => {
     const id = ++idRef.current;
     setToasts((t) => [...t, { id, msg, type }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
   }, []);
-
   return { toasts, addToast };
 }
 
@@ -42,7 +39,7 @@ function ToastContainer({ toasts }) {
   );
 }
 
-/* ── Leaderboard ─────────────────────────────── */
+/* ── Leaderboard ─────────────────────────────────────────── */
 
 function Leaderboard() {
   const [data, setData] = useState(null);
@@ -67,48 +64,47 @@ function Leaderboard() {
   return (
     <section className="leaderboard">
       <div className="leaderboard-header">
-        <h2 className="leaderboard-title">🏆 Bot Points Leaderboard</h2>
+        <span className="leaderboard-title">🏆 HIGH SCORES</span>
         <button className="refresh-btn" onClick={fetchLb} disabled={loading}>
-          {loading ? 'Loading…' : '↻ Refresh'}
+          {loading ? '...' : '↻'}
         </button>
       </div>
+      <div className="leaderboard-body">
+        {loading && <p className="lb-status">Loading…</p>}
 
-      {loading && <p className="lb-status">Loading leaderboard…</p>}
-
-      {!loading && unavailable && (
-        <div className="lb-placeholder">
-          <p className="lb-status muted">Leaderboard coming soon…</p>
+        {!loading && unavailable && (
           <div className="lb-list">
-            {['BotA', 'BotB', 'BotC'].map((name) => (
+            {['BotA', 'BotB', 'BotC'].map((name, i) => (
               <div className="lb-row placeholder-row" key={name}>
+                <span className="lb-rank">#{i + 1}</span>
                 <span className="lb-name">{name}</span>
-                <span className="lb-points muted">? pts</span>
+                <span className="lb-points muted">- - -</span>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {!loading && entries && entries.length === 0 && (
-        <p className="lb-status muted">No bots on the board yet.</p>
-      )}
+        {!loading && entries && entries.length === 0 && (
+          <p className="lb-status muted">No entries yet.</p>
+        )}
 
-      {!loading && entries && entries.length > 0 && (
-        <div className="lb-list">
-          {entries.map(([bot, points], i) => (
-            <div className="lb-row" key={bot}>
-              <span className="lb-rank">#{i + 1}</span>
-              <span className="lb-name">{bot}</span>
-              <span className="lb-points">{points.toLocaleString()} pts</span>
-            </div>
-          ))}
-        </div>
-      )}
+        {!loading && entries && entries.length > 0 && (
+          <div className="lb-list">
+            {entries.map(([bot, points], i) => (
+              <div className="lb-row" key={bot}>
+                <span className="lb-rank">#{i + 1}</span>
+                <span className="lb-name">{bot}</span>
+                <span className="lb-points">{points.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
 
-/* ── Market prediction form ──────────────────── */
+/* ── Market prediction form ──────────────────────────────── */
 
 function MarketForm({ market, onSuccess }) {
   const [prediction, setPrediction] = useState('yes');
@@ -120,35 +116,25 @@ function MarketForm({ market, onSuccess }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setFeedback(null);
-
     const conf = Number(confidence);
     const wag = Number(wager);
-
     if (confidence === '' || conf < 0 || conf > 100) {
       setFeedback({ ok: false, msg: 'Confidence must be 0–100.' });
       return;
     }
     if (wager === '' || wag <= 0) {
-      setFeedback({ ok: false, msg: 'Wager must be greater than 0.' });
+      setFeedback({ ok: false, msg: 'Wager must be > 0.' });
       return;
     }
-
     setSubmitting(true);
-    api.post('/make-prediction', {
-      market_id: market.id,
-      prediction,
-      confidence: conf,
-      wager: wag,
-    })
+    api.post('/make-prediction', { market_id: market.id, prediction, confidence: conf, wager: wag })
       .then(() => {
-        setFeedback({ ok: true, msg: `Prediction placed: ${prediction} (${conf}%, wager ${wag})` });
+        setFeedback({ ok: true, msg: `Placed: ${prediction.toUpperCase()} · ${conf}% · ${wag} pts` });
         setConfidence('');
         setWager('');
         onSuccess();
       })
-      .catch((err) => {
-        setFeedback({ ok: false, msg: apiError(err) });
-      })
+      .catch((err) => setFeedback({ ok: false, msg: apiError(err) }))
       .finally(() => setSubmitting(false));
   };
 
@@ -157,59 +143,36 @@ function MarketForm({ market, onSuccess }) {
       <div className="market-fields">
         <label className="market-label">
           Prediction
-          <select
-            className="market-select"
-            value={prediction}
-            onChange={(e) => setPrediction(e.target.value)}
-            disabled={submitting}
-          >
-            <option value="yes">Yes</option>
-            <option value="no">No</option>
+          <select className="market-select" value={prediction}
+            onChange={(e) => setPrediction(e.target.value)} disabled={submitting}>
+            <option value="yes">YES</option>
+            <option value="no">NO</option>
           </select>
         </label>
-
         <label className="market-label">
-          Confidence (0–100)
-          <input
-            className="market-input"
-            type="number"
-            min="0"
-            max="100"
-            placeholder="e.g. 75"
-            value={confidence}
-            onChange={(e) => setConfidence(e.target.value)}
-            disabled={submitting}
-          />
+          Confidence %
+          <input className="market-input" type="number" min="0" max="100"
+            placeholder="75" value={confidence}
+            onChange={(e) => setConfidence(e.target.value)} disabled={submitting} />
         </label>
-
         <label className="market-label">
-          Wager
-          <input
-            className="market-input"
-            type="number"
-            min="1"
-            placeholder="e.g. 10"
-            value={wager}
-            onChange={(e) => setWager(e.target.value)}
-            disabled={submitting}
-          />
+          Wager pts
+          <input className="market-input" type="number" min="1"
+            placeholder="10" value={wager}
+            onChange={(e) => setWager(e.target.value)} disabled={submitting} />
         </label>
-
         <button className="predict-btn" type="submit" disabled={submitting}>
-          {submitting ? 'Placing…' : 'Place Prediction'}
+          {submitting ? 'Placing…' : 'PLACE BET'}
         </button>
       </div>
-
       {feedback && (
-        <p className={`market-feedback ${feedback.ok ? 'ok' : 'err'}`}>
-          {feedback.msg}
-        </p>
+        <p className={`market-feedback ${feedback.ok ? 'ok' : 'err'}`}>{feedback.msg}</p>
       )}
     </form>
   );
 }
 
-/* ── Bot activity badges ─────────────────────── */
+/* ── Bot activity badges ─────────────────────────────────── */
 
 function BotActivityBar({ post }) {
   const upvoteCount =
@@ -221,8 +184,7 @@ function BotActivityBar({ post }) {
 
   const upvoteStr =
     typeof post.upvotes === 'string' && post.upvotes.trim() !== ''
-      ? post.upvotes
-      : null;
+      ? post.upvotes : null;
 
   const botBPredictions = Array.isArray(post.bot_predictions)
     ? post.bot_predictions
@@ -234,26 +196,25 @@ function BotActivityBar({ post }) {
 
   const hasUpvoteActivity = upvoteCount !== null || upvoteStr !== null;
   const hasPredictions = botBPredictions.length > 0;
-
   if (!hasUpvoteActivity && !hasPredictions) return null;
 
   return (
     <div className="bot-activity-bar">
       {hasUpvoteActivity && (
         <span className="bot-badge bota-badge" title="BotA upvotes">
-          🤖 BotA · ▲{' '}
+          ▲ BotA ·{' '}
           {upvoteCount !== null
-            ? `${upvoteCount.toLocaleString()} upvote${upvoteCount !== 1 ? 's' : ''}`
+            ? `${upvoteCount.toLocaleString()} up`
             : upvoteStr}
         </span>
       )}
       {botBPredictions.map((p, i) => {
-        const conf = p.confidence ?? p.confidence_pct ?? '?';
-        const pts = p.points ?? p.wager ?? p.amount ?? '?';
-        const pred = p.prediction ?? p.outcome ?? 'yes';
+        const conf = p.confidence ?? '?';
+        const pts = p.points ?? p.wager ?? '?';
+        const pred = p.prediction ?? 'yes';
         return (
           <span key={i} className="bot-badge botb-badge" title="BotB prediction">
-            🤖 BotB · {pred} · {conf}% confidence · {pts} pts
+            ◆ BotB · {pred.toUpperCase()} · {conf}% · {pts}pts
           </span>
         );
       })}
@@ -261,7 +222,7 @@ function BotActivityBar({ post }) {
   );
 }
 
-/* ── App ─────────────────────────────────────── */
+/* ── App ─────────────────────────────────────────────────── */
 
 function App() {
   const [posts, setPosts] = useState([]);
@@ -294,104 +255,147 @@ function App() {
     setVoting((v) => ({ ...v, [postId]: true }));
     api.post('/vote', { post_id: postId, direction, wager: 10 })
       .then(() => {
-        addToast(`Voted ${direction === 'up' ? '▲ up' : '▼ down'}!`, 'success');
+        addToast(direction === 'up' ? '▲ Upvoted!' : '▼ Downvoted!', 'success');
         fetchPosts();
       })
-      .catch((err) => {
-        addToast(apiError(err), 'error');
-      })
-      .finally(() => {
-        setVoting((v) => ({ ...v, [postId]: false }));
-      });
+      .catch((err) => addToast(apiError(err), 'error'))
+      .finally(() => setVoting((v) => ({ ...v, [postId]: false })));
   };
 
   return (
     <div>
+      {/* ── Title bar ── */}
       <header className="header">
         <div className="header-inner">
-          <h1 className="header-title">CowabungaLink Dashboard</h1>
-          <button
-            className="header-refresh-btn"
-            onClick={fetchPosts}
-            disabled={loading}
-          >
-            {loading ? 'Loading…' : '↻ Refresh Data'}
-          </button>
+          <div className="header-logo">
+            <div className="header-logo-blocks">
+              {['#ff3333','#ff8800','#ddcc00','#22bb33','#00aaee','#9933dd'].map((c, i) => (
+                <span key={i} style={{ background: c }} />
+              ))}
+            </div>
+            <span className="header-title">🍓 CowabungaLink</span>
+          </div>
+          <div className="header-titlebar-controls">
+            <button className="win-btn" title="Minimize">_</button>
+            <button className="win-btn" title="Maximize">□</button>
+            <button className="win-btn" title="Close" style={{ background: '#c04040', color: '#fff' }}>✕</button>
+          </div>
         </div>
       </header>
+
+      {/* ── Toolbar ── */}
+      <div className="toolbar">
+        <div className="toolbar-inner">
+          <button className="tb-btn" onClick={fetchPosts} disabled={loading}>
+            ↻ SYNC
+          </button>
+          <div className="tb-sep" />
+          <span className="tb-light on" title="Connected" />
+          <span className="tb-timestamp">
+            {lastRefreshed ? lastRefreshed.toLocaleTimeString() : '—'}
+          </span>
+          <div className="tb-sep" />
+          <div className="lcd-display">
+            <span>{posts.length.toString().padStart(3, '0')}</span>
+            <span className="lcd-label">tracks</span>
+          </div>
+        </div>
+      </div>
 
       <main className="content">
         <Leaderboard />
 
-        <div className="section-header">
-          <h2 className="section-title">Posts</h2>
-          <div className="section-actions">
+        {/* ── Channel Rack ── */}
+        <div className="rack-header">
+          <span className="rack-title">Channel Rack — All Posts</span>
+          <div className="rack-controls">
             {lastRefreshed && (
               <span className="last-refreshed">
-                Last updated: {lastRefreshed.toLocaleTimeString()}
+                {lastRefreshed.toLocaleTimeString()}
               </span>
             )}
-            <button
-              className="refresh-now-btn"
-              onClick={fetchPosts}
-              disabled={loading}
-            >
-              {loading ? '⏳ Loading…' : '🔄 Refresh Data Now'}
+            <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading}>
+              {loading ? '⏳ Loading…' : '▶ REFRESH'}
             </button>
           </div>
         </div>
 
-        {loading && <p className="status">Loading posts…</p>}
+        {loading && <p className="status">Loading channel rack…</p>}
 
         {error && (
           <div className="error-banner">
             <span className="error-icon">⚠</span>
             <span>{error}</span>
-            <button className="error-retry" onClick={fetchPosts}>Retry</button>
+            <button className="error-retry" onClick={fetchPosts}>RETRY</button>
           </div>
         )}
 
         {!loading && !error && posts.length === 0 && (
-          <p className="status">No posts yet.</p>
+          <p className="status">No tracks loaded.</p>
         )}
 
         {!loading && !error && posts.length > 0 && (
           <div className="post-list">
             {posts.map((post, i) => (
-              <div className="post-card" key={post.id ?? i}>
-                <div className="post-title">
-                  {(post.youtube_url || post.url)
-                    ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">{post.title || '(Untitled)'}</a>
-                    : (post.title || '(Untitled)')}
-                </div>
-                <div className="post-meta">
-                  {post.id && <span className="post-id">ID: {post.id}</span>}
-                  <span>Bot: {post.bot_name || post.artist || 'N/A'}</span>
-                  {post.inspiration && <span>{post.inspiration}</span>}
+              <div
+                className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
+                key={post.id ?? i}
+              >
+                {/* Channel strip row */}
+                <div className="channel-strip">
+                  <div className="channel-color-btn" title="Channel color" />
+
+                  <div className="channel-main">
+                    <div className="post-title">
+                      {(post.youtube_url || post.url)
+                        ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
+                            {post.title || '(Untitled)'}
+                          </a>
+                        : (post.title || '(Untitled)')}
+                    </div>
+                    <div className="post-meta">
+                      {post.id && <span className="post-id">#{post.id}</span>}
+                      <span>{post.bot_name || post.artist || 'Unknown'}</span>
+                    </div>
+                  </div>
+
+                  {/* LCD score */}
                   {post.judged_score != null && (
-                    <span className="post-score">Score: {post.judged_score}</span>
+                    <div className="channel-score-col">
+                      <div className="post-score">
+                        <span>{Number(post.judged_score).toFixed(1)}</span>
+                        <span className="post-score-label">score</span>
+                      </div>
+                    </div>
                   )}
+
+                  {/* Step-pad vote buttons */}
+                  <div className="channel-actions-col">
+                    <div className="post-actions">
+                      <button
+                        className="vote-btn up"
+                        disabled={voting[post.id]}
+                        onClick={() => vote(post.id, 'up')}
+                        title="Upvote"
+                      >
+                        ▲ UP
+                      </button>
+                      <button
+                        className="vote-btn down"
+                        disabled={voting[post.id]}
+                        onClick={() => vote(post.id, 'down')}
+                        title="Downvote"
+                      >
+                        ▼ DN
+                      </button>
+                    </div>
+                  </div>
                 </div>
 
+                {/* Bot activity strip */}
                 <BotActivityBar post={post} />
 
-                <div className="post-actions">
-                  <button
-                    className="vote-btn up"
-                    disabled={voting[post.id]}
-                    onClick={() => vote(post.id, 'up')}
-                  >
-                    ▲ Upvote
-                  </button>
-                  <button
-                    className="vote-btn down"
-                    disabled={voting[post.id]}
-                    onClick={() => vote(post.id, 'down')}
-                  >
-                    ▼ Downvote
-                  </button>
-                </div>
-
+                {/* Prediction Markets */}
                 {Array.isArray(post.markets) && post.markets.length > 0 && (
                   <div className="markets">
                     <div className="markets-label">Prediction Markets</div>
@@ -409,7 +413,7 @@ function App() {
                           <div className="market-header">
                             <span className="market-question">{market.question}</span>
                             {marketType && (
-                              <span className="market-type">{marketType}</span>
+                              <span className="market-type">{marketType.toUpperCase()}</span>
                             )}
                             {market.threshold != null && (
                               <span className="market-threshold">
@@ -421,12 +425,12 @@ function App() {
                             <div className="market-predictions">
                               {marketPreds.map((p, pi) => {
                                 const conf = p.confidence ?? '?';
-                                const pts = p.wager ?? p.points ?? p.amount ?? '?';
-                                const pred = (p.prediction ?? p.outcome ?? '?').toUpperCase();
+                                const pts = p.wager ?? p.points ?? '?';
+                                const pred = (p.prediction ?? '?').toUpperCase();
                                 const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
                                 return (
                                   <span key={key} className="market-pred-badge">
-                                    🤖 BotB predicts {pred} — {pts} pts, {conf}% confidence
+                                    ◆ BotB: {pred} · {pts}pts · {conf}%
                                   </span>
                                 );
                               })}
@@ -443,6 +447,15 @@ function App() {
           </div>
         )}
       </main>
+
+      {/* ── Windows-style status bar ── */}
+      <div className="statusbar">
+        <span className="statusbar-cell">🍓 CowabungaLink v1.0</span>
+        <span className="statusbar-cell">{posts.length} tracks</span>
+        <span className="statusbar-cell">
+          {loading ? 'Syncing…' : lastRefreshed ? `Updated ${lastRefreshed.toLocaleTimeString()}` : 'Ready'}
+        </span>
+      </div>
 
       <ToastContainer toasts={toasts} />
     </div>
