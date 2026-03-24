@@ -273,7 +273,7 @@ function App() {
                 <span key={i} style={{ background: c }} />
               ))}
             </div>
-            <span className="header-title">🍓 Cowabunga<em>Link</em></span>
+            <span className="header-title">Find the next <em>banger</em></span>
           </div>
         </div>
       </header>
