@@ -264,21 +264,16 @@ function App() {
 
   return (
     <div>
-      {/* ── Title bar ── */}
+      {/* ── Header ── */}
       <header className="header">
         <div className="header-inner">
           <div className="header-logo">
             <div className="header-logo-blocks">
-              {['#ff3333','#ff8800','#ddcc00','#22bb33','#00aaee','#9933dd'].map((c, i) => (
+              {['#e83333','#e87800','#c8b800','#22aa44','#1899cc','#8833cc','#cc2288'].map((c, i) => (
                 <span key={i} style={{ background: c }} />
               ))}
             </div>
-            <span className="header-title">🍓 CowabungaLink</span>
-          </div>
-          <div className="header-titlebar-controls">
-            <button className="win-btn" title="Minimize">_</button>
-            <button className="win-btn" title="Maximize">□</button>
-            <button className="win-btn" title="Close" style={{ background: '#c04040', color: '#fff' }}>✕</button>
+            <span className="header-title">🍓 Cowabunga<em>Link</em></span>
           </div>
         </div>
       </header>
