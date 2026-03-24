@@ -566,15 +566,6 @@ body {
   flex-shrink: 0;
 }
 
-.channel-actions-col {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 8px 6px 0;
-  flex-shrink: 0;
-}
-
 /* ── Post title & meta ───────────────────────────────────── */
 .post-title {
   font-size: 13px;
@@ -636,61 +627,6 @@ body {
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.5px;
-}
-
-/* ── Vote pads ───────────────────────────────────────────── */
-.post-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.vote-btn {
-  width: 46px;
-  height: 20px;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  border: none;
-  border-radius: 2px;
-  cursor: pointer;
-  transition: filter 0.1s, opacity 0.1s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-}
-
-.vote-btn.up {
-  background: #1a4a28;
-  color: #5edd88;
-  border-top: 1px solid #2a6a38;
-}
-
-.vote-btn.up:hover:not(:disabled) {
-  background: #22aa44;
-  color: #fff;
-}
-
-.vote-btn.down {
-  background: #3a1a1a;
-  color: #dd5555;
-  border-top: 1px solid #5a2a2a;
-}
-
-.vote-btn.down:hover:not(:disabled) {
-  background: #aa2222;
-  color: #fff;
-}
-
-.vote-btn:active:not(:disabled) {
-  filter: brightness(0.85);
-}
-
-.vote-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
 }
 
 /* ── Bot activity strip ──────────────────────────────────── */
@@ -1049,8 +985,6 @@ body {
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 600px) {
   .channel-score-col { display: none; }
-  .channel-actions-col { flex-direction: row; padding: 4px; }
-  .vote-btn { width: 40px; height: 24px; }
   .market-fields { flex-direction: column; align-items: stretch; }
   .market-label, .market-select, .market-input, .predict-btn { width: 100%; }
   .toast-container { right: 8px; bottom: 28px; left: 8px; }

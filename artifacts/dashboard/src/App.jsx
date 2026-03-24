@@ -221,7 +221,7 @@ function BotActivityBar({ post }) {
 
 /* ── Posts view ──────────────────────────────────────────── */
 
-function PostsView({ posts, loading, refreshing, error, voting, fetchPosts, vote }) {
+function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
   return (
     <>
       <div className="rack-header">
@@ -279,18 +279,6 @@ function PostsView({ posts, loading, refreshing, error, voting, fetchPosts, vote
                   </div>
                 )}
 
-                <div className="channel-actions-col">
-                  <div className="post-actions">
-                    <button className="vote-btn up" disabled={voting[post.id]}
-                      onClick={() => vote(post.id, 'up')} title="Upvote">
-                      ▲ UP
-                    </button>
-                    <button className="vote-btn down" disabled={voting[post.id]}
-                      onClick={() => vote(post.id, 'down')} title="Downvote">
-                      ▼ DN
-                    </button>
-                  </div>
-                </div>
               </div>
 
               <BotActivityBar post={post} />
@@ -419,9 +407,8 @@ function App() {
   const [refreshing, setRefreshing] = useState(false); // silent background poll
   const [error, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
-  const [voting, setVoting] = useState({});
   const [activeTab, setActiveTab] = useState('posts');
-  const { toasts, addToast } = useToast();
+  const { toasts } = useToast();
   const isFirstLoad = useRef(true);
 
   const fetchPosts = useCallback((silent = false) => {
@@ -453,17 +440,6 @@ function App() {
     const interval = setInterval(fetchPosts, 15000);
     return () => clearInterval(interval);
   }, [fetchPosts]);
-
-  const vote = (postId, direction) => {
-    setVoting((v) => ({ ...v, [postId]: true }));
-    api.post('/vote', { post_id: postId, direction, wager: 10 })
-      .then(() => {
-        addToast(direction === 'up' ? '▲ Upvoted!' : '▼ Downvoted!', 'success');
-        fetchPosts();
-      })
-      .catch((err) => addToast(apiError(err), 'error'))
-      .finally(() => setVoting((v) => ({ ...v, [postId]: false })));
-  };
 
   const marketCount = posts.reduce((n, p) =>
     n + (Array.isArray(p.markets) ? p.markets.length : 0), 0);
@@ -528,9 +504,7 @@ function App() {
             loading={loading}
             refreshing={refreshing}
             error={error}
-            voting={voting}
             fetchPosts={fetchPosts}
-            vote={vote}
           />
         )}
 
