@@ -290,6 +290,95 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
   );
 }
 
+/* ── Top Tracks view ─────────────────────────────────────── */
+
+function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
+  const sorted = [...posts]
+    .map((p) => ({
+      ...p,
+      _upvotes: (p.upvote_count != null && !isNaN(Number(p.upvote_count)))
+        ? Number(p.upvote_count)
+        : 0,
+    }))
+    .sort((a, b) => b._upvotes - a._upvotes);
+
+  return (
+    <>
+      <div className="rack-header">
+        <span className="rack-title">Top Tracks</span>
+        <div className="rack-controls">
+          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
+            {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
+          </button>
+        </div>
+      </div>
+
+      {loading && <p className="status">Loading…</p>}
+
+      {error && (
+        <div className="error-banner">
+          <span className="error-icon">⚠</span>
+          <span>{error}</span>
+          <button className="error-retry" onClick={fetchPosts}>RETRY</button>
+        </div>
+      )}
+
+      {!loading && !error && sorted.length === 0 && (
+        <p className="status">No posts loaded.</p>
+      )}
+
+      {!loading && !error && sorted.length > 0 && (
+        <div className="post-list">
+          {sorted.map((post, i) => (
+            <div
+              className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
+              key={post.id ?? i}
+            >
+              <div className="channel-strip">
+                <div className="channel-color-btn" />
+
+                <div className="top-rank">#{i + 1}</div>
+
+                <div className="channel-main">
+                  <div className="post-title">
+                    {(post.youtube_url || post.url)
+                      ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
+                          {post.title || '(Untitled)'}
+                        </a>
+                      : (post.title || '(Untitled)')}
+                  </div>
+                  <div className="post-meta">
+                    {post.id && <span className="post-id">#{post.id}</span>}
+                    <span>{post.bot_name || post.artist || 'Unknown'}</span>
+                  </div>
+                </div>
+
+                <div className="channel-score-col">
+                  <div className="post-score top-upvote-score">
+                    <span>{post._upvotes.toLocaleString()}</span>
+                    <span className="post-score-label">upvotes</span>
+                  </div>
+                </div>
+
+                {post.judged_score != null && (
+                  <div className="channel-score-col">
+                    <div className="post-score">
+                      <span>{Number(post.judged_score).toFixed(1)}</span>
+                      <span className="post-score-label">score</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <BotActivityBar post={post} />
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 /* ── Markets view ────────────────────────────────────────── */
 
 function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
@@ -486,6 +575,12 @@ function App() {
             <span className="tab-count">{posts.length}</span>
           </button>
           <button
+            className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('top')}
+          >
+            TOP TRACKS
+          </button>
+          <button
             className={`tab-btn tab-markets ${activeTab === 'markets' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('markets')}
           >
@@ -500,6 +595,16 @@ function App() {
 
         {activeTab === 'posts' && (
           <PostsView
+            posts={posts}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            fetchPosts={fetchPosts}
+          />
+        )}
+
+        {activeTab === 'top' && (
+          <TopTracksView
             posts={posts}
             loading={loading}
             refreshing={refreshing}

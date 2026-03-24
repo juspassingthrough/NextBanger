@@ -243,6 +243,21 @@ body {
   border-bottom-color: var(--orange);
 }
 
+/* Top Tracks tab — gold accent */
+.tab-btn.tab-top {
+  color: #ccaa33;
+}
+
+.tab-btn.tab-top:hover {
+  color: #ffdd55;
+}
+
+.tab-btn.tab-top.tab-active {
+  color: #ffcc00;
+  border-bottom-color: #ffcc00;
+  text-shadow: 0 0 10px rgba(255, 204, 0, 0.45);
+}
+
 /* Prediction Markets tab gets its own accent */
 .tab-btn.tab-markets {
   color: #55aaee;
@@ -564,6 +579,22 @@ body {
   align-items: center;
   padding: 6px 8px;
   flex-shrink: 0;
+}
+
+/* ── Top Tracks rank & upvote display ────────────────────── */
+.top-rank {
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  color: #ffcc00;
+  min-width: 36px;
+  text-align: center;
+  flex-shrink: 0;
+  align-self: center;
+  line-height: 1;
+}
+
+.top-upvote-score span:first-child {
+  color: #ffcc00 !important;
 }
 
 /* ── Post title & meta ───────────────────────────────────── */
