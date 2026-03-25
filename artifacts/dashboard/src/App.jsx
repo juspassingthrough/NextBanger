@@ -558,24 +558,33 @@ function App() {
   const [activeTab, setActiveTab] = useState('posts');
   const { toasts } = useToast();
   const isFirstLoad = useRef(true);
+  const retryTimerRef = useRef(null);
 
-  const fetchPosts = useCallback((silent = false) => {
+  const fetchPosts = useCallback(() => {
     if (isFirstLoad.current) {
       setLoading(true);
     } else {
       setRefreshing(true);
     }
     setError(null);
-    console.log('Fetching from /all-posts');
     api.get('/all-posts')
       .then((res) => {
         setPosts(res.data);
         setLastRefreshed(new Date());
         isFirstLoad.current = false;
+        // Clear any pending retry timer on success
+        if (retryTimerRef.current) {
+          clearTimeout(retryTimerRef.current);
+          retryTimerRef.current = null;
+        }
       })
-      .catch((err) => {
-        // Only show error banner if we have no data to show
-        if (isFirstLoad.current) setError(apiError(err));
+      .catch(() => {
+        // Only show the error banner when we have no data yet
+        if (isFirstLoad.current) {
+          setError('Backend temporarily unavailable — retrying…');
+          // Schedule a fast retry every 5 s until we get data
+          retryTimerRef.current = setTimeout(fetchPosts, 5000);
+        }
       })
       .finally(() => {
         setLoading(false);
@@ -586,7 +595,10 @@ function App() {
   useEffect(() => {
     fetchPosts();
     const interval = setInterval(fetchPosts, 15000);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    };
   }, [fetchPosts]);
 
   const marketCount = posts.reduce((n, p) =>
