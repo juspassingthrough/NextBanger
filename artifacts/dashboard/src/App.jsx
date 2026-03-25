@@ -4,6 +4,17 @@ import api from './api';
 
 const CHANNEL_COLORS = ['ch0','ch1','ch2','ch3','ch4','ch5','ch6'];
 
+function getYouTubeId(url) {
+  if (!url) return null;
+  const short = url.match(/youtu\.be\/([^?&/]+)/);
+  if (short) return short[1];
+  const watch = url.match(/[?&]v=([^?&]+)/);
+  if (watch) return watch[1];
+  const shorts = url.match(/\/shorts\/([^?&/]+)/);
+  if (shorts) return shorts[1];
+  return null;
+}
+
 function apiError(err) {
   const status = err.response?.status;
   const serverMsg = err.response?.data?.error || err.response?.data?.message;
@@ -222,6 +233,11 @@ function BotActivityBar({ post }) {
 /* ── Posts view ──────────────────────────────────────────── */
 
 function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
+  const [expandedId, setExpandedId] = useState(null);
+
+  const toggleEmbed = (postId) =>
+    setExpandedId((prev) => (prev === postId ? null : postId));
+
   return (
     <>
       <div className="rack-header">
@@ -249,41 +265,60 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
 
       {!loading && !error && posts.length > 0 && (
         <div className="post-list">
-          {posts.map((post, i) => (
-            <div
-              className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
-              key={post.id ?? i}
-            >
-              <div className="channel-strip">
-                <div className="channel-color-btn" />
-                <div className="channel-main">
-                  <div className="post-title">
-                    {(post.youtube_url || post.url)
-                      ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                          {post.title || '(Untitled)'}
-                        </a>
-                      : (post.title || '(Untitled)')}
+          {posts.map((post, i) => {
+            const ytId = getYouTubeId(post.youtube_url || post.url);
+            const isOpen = expandedId === post.id;
+            return (
+              <div
+                className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
+                key={post.id ?? i}
+              >
+                <div className="channel-strip">
+                  <div className="channel-color-btn" />
+                  <div className="channel-main">
+                    <div className="post-title">{post.title || '(Untitled)'}</div>
+                    <div className="post-meta">
+                      {post.id && <span className="post-id">#{post.id}</span>}
+                      <span>{post.bot_name || post.artist || 'Unknown'}</span>
+                    </div>
                   </div>
-                  <div className="post-meta">
-                    {post.id && <span className="post-id">#{post.id}</span>}
-                    <span>{post.bot_name || post.artist || 'Unknown'}</span>
-                  </div>
+
+                  {post.judged_score != null && (
+                    <div className="channel-score-col">
+                      <div className="post-score">
+                        <span>{Number(post.judged_score).toFixed(1)}</span>
+                        <span className="post-score-label">score</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {ytId && (
+                    <button
+                      className={`play-btn ${isOpen ? 'play-btn-active' : ''}`}
+                      onClick={() => toggleEmbed(post.id)}
+                      title={isOpen ? 'Close player' : 'Play video'}
+                    >
+                      {isOpen ? '■' : '▶'}
+                    </button>
+                  )}
                 </div>
 
-                {post.judged_score != null && (
-                  <div className="channel-score-col">
-                    <div className="post-score">
-                      <span>{Number(post.judged_score).toFixed(1)}</span>
-                      <span className="post-score-label">score</span>
-                    </div>
+                {isOpen && ytId && (
+                  <div className="yt-embed-wrap">
+                    <iframe
+                      className="yt-embed"
+                      src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      title={post.title}
+                    />
                   </div>
                 )}
 
+                <BotActivityBar post={post} />
               </div>
-
-              <BotActivityBar post={post} />
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </>
@@ -293,6 +328,10 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
 /* ── Top Tracks view ─────────────────────────────────────── */
 
 function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
+  const [expandedId, setExpandedId] = useState(null);
+  const toggleEmbed = (postId) =>
+    setExpandedId((prev) => (prev === postId ? null : postId));
+
   const sorted = [...posts]
     .map((p) => ({
       ...p,
@@ -329,50 +368,70 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
 
       {!loading && !error && sorted.length > 0 && (
         <div className="post-list">
-          {sorted.map((post, i) => (
-            <div
-              className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
-              key={post.id ?? i}
-            >
-              <div className="channel-strip">
-                <div className="channel-color-btn" />
+          {sorted.map((post, i) => {
+            const ytId = getYouTubeId(post.youtube_url || post.url);
+            const isOpen = expandedId === post.id;
+            return (
+              <div
+                className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
+                key={post.id ?? i}
+              >
+                <div className="channel-strip">
+                  <div className="channel-color-btn" />
 
-                <div className="top-rank">#{i + 1}</div>
+                  <div className="top-rank">#{i + 1}</div>
 
-                <div className="channel-main">
-                  <div className="post-title">
-                    {(post.youtube_url || post.url)
-                      ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                          {post.title || '(Untitled)'}
-                        </a>
-                      : (post.title || '(Untitled)')}
-                  </div>
-                  <div className="post-meta">
-                    {post.id && <span className="post-id">#{post.id}</span>}
-                    <span>{post.bot_name || post.artist || 'Unknown'}</span>
-                  </div>
-                </div>
-
-                <div className="channel-score-col">
-                  <div className="post-score top-upvote-score">
-                    <span>{post._upvotes.toLocaleString()}</span>
-                    <span className="post-score-label">upvotes</span>
-                  </div>
-                </div>
-
-                {post.judged_score != null && (
-                  <div className="channel-score-col">
-                    <div className="post-score">
-                      <span>{Number(post.judged_score).toFixed(1)}</span>
-                      <span className="post-score-label">score</span>
+                  <div className="channel-main">
+                    <div className="post-title">{post.title || '(Untitled)'}</div>
+                    <div className="post-meta">
+                      {post.id && <span className="post-id">#{post.id}</span>}
+                      <span>{post.bot_name || post.artist || 'Unknown'}</span>
                     </div>
                   </div>
-                )}
-              </div>
 
-              <BotActivityBar post={post} />
-            </div>
-          ))}
+                  <div className="channel-score-col">
+                    <div className="post-score top-upvote-score">
+                      <span>{post._upvotes.toLocaleString()}</span>
+                      <span className="post-score-label">upvotes</span>
+                    </div>
+                  </div>
+
+                  {post.judged_score != null && (
+                    <div className="channel-score-col">
+                      <div className="post-score">
+                        <span>{Number(post.judged_score).toFixed(1)}</span>
+                        <span className="post-score-label">score</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {ytId && (
+                    <button
+                      className={`play-btn ${isOpen ? 'play-btn-active' : ''}`}
+                      onClick={() => toggleEmbed(post.id)}
+                      title={isOpen ? 'Close player' : 'Play video'}
+                    >
+                      {isOpen ? '■' : '▶'}
+                    </button>
+                  )}
+                </div>
+
+                {isOpen && ytId && (
+                  <div className="yt-embed-wrap">
+                    <iframe
+                      className="yt-embed"
+                      src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      title={post.title}
+                    />
+                  </div>
+                )}
+
+                <BotActivityBar post={post} />
+              </div>
+            );
+          })}
         </div>
       )}
     </>
