@@ -55,13 +55,28 @@ function ToastContainer({ toasts }) {
 function Leaderboard({ posts }) {
   const entries = useMemo(() => {
     const totals = {};
+
     (posts || []).forEach((post) => {
-      const bot = post.bot_name || post.artist;
-      if (!bot) return;
+      // BotA score: sum of all upvote_count values
       const upvotes = Number(post.upvote_count) || 0;
-      totals[bot] = (totals[bot] || 0) + upvotes;
+      if (upvotes > 0) {
+        totals['BotA'] = (totals['BotA'] || 0) + upvotes;
+      }
+
+      // Other bots: sum wagers from bot_predictions, keyed by bot name
+      if (Array.isArray(post.bot_predictions)) {
+        post.bot_predictions.forEach((p) => {
+          const botName = p.bot_name || p.bot || (p.bot_id ? `Bot${p.bot_id}` : null);
+          if (!botName) return;
+          const wager = Number(p.wager) || 0;
+          totals[botName] = (totals[botName] || 0) + wager;
+        });
+      }
     });
-    return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+
+    return Object.entries(totals)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
   }, [posts]);
 
   const ready = posts && posts.length > 0;
