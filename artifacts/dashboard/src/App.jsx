@@ -243,6 +243,10 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
       <div className="rack-header">
         <span className="rack-title">Bot Posts</span>
         <div className="rack-controls">
+          <div className="lcd-display" style={{ fontSize: '16px' }}>
+            <span>{posts.length.toString().padStart(3, '0')}</span>
+            <span className="lcd-label">tracks</span>
+          </div>
           <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
             {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
           </button>
@@ -346,6 +350,10 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
       <div className="rack-header">
         <span className="rack-title">Top Tracks</span>
         <div className="rack-controls">
+          <div className="lcd-display" style={{ fontSize: '16px' }}>
+            <span>{sorted.length.toString().padStart(3, '0')}</span>
+            <span className="lcd-label">tracks</span>
+          </div>
           <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
             {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
           </button>
