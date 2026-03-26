@@ -458,15 +458,16 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
       <div className="market-card-header">
         <div className="channel-color-btn" />
         <div className="market-card-body">
-          <div className="market-question-lg">
-            {(post.youtube_url || post.url)
-              ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                  {market.question}
-                </a>
-              : market.question}
-          </div>
+          <div className="market-question-lg">{market.question}</div>
           <div className="market-card-meta">
             <span className="post-id">#{post.id}</span>
+            <span className="market-card-track">
+              {(post.youtube_url || post.url)
+                ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
+                    {post.title || '(Untitled)'}
+                  </a>
+                : (post.title || '(Untitled)')}
+            </span>
           </div>
         </div>
         <div className="market-card-tags">

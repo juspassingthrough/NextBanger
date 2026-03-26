@@ -335,15 +335,6 @@ body {
   line-height: 1.35;
 }
 
-.market-question-lg a {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.market-question-lg a:hover {
-  color: var(--orange);
-}
-
 .market-card-meta {
   display: flex;
   flex-wrap: wrap;
