@@ -355,8 +355,16 @@ body {
   max-width: 360px;
 }
 
-.market-card-track a { color: var(--orange); text-decoration: underline; text-underline-offset: 2px; }
-.market-card-track a:hover { color: #ffaa44; }
+.market-card-track a {
+  color: var(--orange);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+.market-card-track a:hover { color: #ffcc55; text-decoration-thickness: 2px; }
 
 .market-card-tags {
   display: flex;

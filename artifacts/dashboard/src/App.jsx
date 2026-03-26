@@ -488,7 +488,7 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
             <span className="market-card-track">
               {(post.youtube_url || post.url)
                 ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                    {post.title || '(Untitled)'}
+                    ▶ {post.title || '(Untitled)'}
                   </a>
                 : (post.title || '(Untitled)')}
             </span>
