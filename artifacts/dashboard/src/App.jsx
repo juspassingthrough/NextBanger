@@ -504,6 +504,8 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
 }
 
 function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
+  const [marketTab, setMarketTab] = useState('short');
+
   const shortTerm = [];
   const longTerm = [];
 
@@ -526,6 +528,7 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
   });
 
   const marketCount = shortTerm.length + longTerm.length;
+  const visible = marketTab === 'short' ? shortTerm : longTerm;
 
   return (
     <>
@@ -542,6 +545,24 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
         </div>
       </div>
 
+      {/* ── Market sub-tabs ── */}
+      <div className="market-subtab-bar">
+        <button
+          className={`market-subtab ${marketTab === 'short' ? 'market-subtab-active' : ''}`}
+          onClick={() => setMarketTab('short')}
+        >
+          SHORT TERM
+          <span className="market-subtab-count">{shortTerm.length}</span>
+        </button>
+        <button
+          className={`market-subtab market-subtab-long ${marketTab === 'long' ? 'market-subtab-active market-subtab-long-active' : ''}`}
+          onClick={() => setMarketTab('long')}
+        >
+          COLD START CLASSIC
+          <span className="market-subtab-count">{longTerm.length}</span>
+        </button>
+      </div>
+
       {loading && <p className="status">Loading markets…</p>}
 
       {error && (
@@ -552,40 +573,20 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
         </div>
       )}
 
-      {!loading && !error && marketCount === 0 && (
-        <p className="status">No markets found.</p>
+      {!loading && !error && visible.length === 0 && (
+        <p className="status">No markets in this category.</p>
       )}
 
-      {!loading && !error && marketCount > 0 && (
-        <>
-          {shortTerm.length > 0 && (
-            <>
-              <div className="market-section-header">
-                <span className="market-section-title">SHORT TERM</span>
-                <span className="market-section-count">{shortTerm.length}</span>
-              </div>
-              <div className="post-list">
-                {shortTerm.map((entry) => (
-                  <MarketCard key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`} {...entry} fetchPosts={fetchPosts} />
-                ))}
-              </div>
-            </>
-          )}
-
-          {longTerm.length > 0 && (
-            <>
-              <div className="market-section-header market-section-long">
-                <span className="market-section-title">LONG TERM — COLD START CLASSIC</span>
-                <span className="market-section-count">{longTerm.length}</span>
-              </div>
-              <div className="post-list">
-                {longTerm.map((entry) => (
-                  <MarketCard key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`} {...entry} fetchPosts={fetchPosts} />
-                ))}
-              </div>
-            </>
-          )}
-        </>
+      {!loading && !error && visible.length > 0 && (
+        <div className="post-list">
+          {visible.map((entry) => (
+            <MarketCard
+              key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`}
+              {...entry}
+              fetchPosts={fetchPosts}
+            />
+          ))}
+        </div>
       )}
     </>
   );

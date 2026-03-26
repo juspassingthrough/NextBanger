@@ -715,37 +715,72 @@ body {
   border: none;
 }
 
-/* ── Market section headers ──────────────────────────────── */
-.market-section-header {
+/* ── Market sub-tabs ─────────────────────────────────────── */
+.market-subtab-bar {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px 6px;
-  margin-top: 8px;
+  gap: 2px;
+  padding: 8px 12px 0;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
 }
 
-.market-section-title {
+.market-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-family: 'Rajdhani', sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 1px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 6px 14px 5px;
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color 0.1s, border-color 0.1s;
+  position: relative;
+  top: 1px;
+}
+
+.market-subtab:hover { color: var(--text); }
+
+.market-subtab-active {
   color: var(--orange);
+  border-bottom-color: var(--orange);
 }
 
-.market-section-long .market-section-title {
+.market-subtab-long { color: #55aaee; }
+.market-subtab-long:hover { color: #88ccff; }
+.market-subtab-long-active {
   color: #55ccff;
+  border-bottom-color: #55ccff;
+  text-shadow: 0 0 10px rgba(85, 204, 255, 0.5);
 }
 
-.market-section-count {
+.market-subtab-count {
   font-family: 'VT323', monospace;
   font-size: 14px;
   color: var(--text-muted);
   background: var(--surface-2);
-  border: 1px solid var(--border);
-  padding: 0 6px;
+  padding: 0 5px;
   border-radius: 2px;
-  line-height: 1.4;
+  border: 1px solid var(--border);
+  line-height: 1.3;
+}
+
+.market-subtab-active .market-subtab-count {
+  color: var(--lcd-fg);
+  background: var(--lcd-bg);
+  border-color: #1e3a08;
+}
+
+.market-subtab-long-active .market-subtab-count {
+  color: #55ccff;
+  background: #051a28;
+  border-color: #1a4a66;
+  box-shadow: 0 0 6px rgba(85, 204, 255, 0.4);
 }
 
 /* ── Bot activity strip ──────────────────────────────────── */
