@@ -655,7 +655,6 @@ function App() {
             onClick={() => setActiveTab('markets')}
           >
             PREDICTION MARKETS
-            <span className="tab-count">{marketCount}</span>
           </button>
         </div>
       </div>
