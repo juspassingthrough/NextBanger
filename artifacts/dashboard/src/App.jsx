@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import './App.css';
 import api from './api';
 
@@ -52,51 +52,31 @@ function ToastContainer({ toasts }) {
 
 /* ── Leaderboard ─────────────────────────────────────────── */
 
-function Leaderboard() {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [unavailable, setUnavailable] = useState(false);
+function Leaderboard({ posts }) {
+  const entries = useMemo(() => {
+    const totals = {};
+    (posts || []).forEach((post) => {
+      const bot = post.bot_name || post.artist;
+      if (!bot) return;
+      const upvotes = Number(post.upvote_count) || 0;
+      totals[bot] = (totals[bot] || 0) + upvotes;
+    });
+    return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  }, [posts]);
 
-  const fetchLb = useCallback(() => {
-    setLoading(true);
-    setUnavailable(false);
-    api.get('/bot-points')
-      .then((res) => setData(res.data))
-      .catch(() => setUnavailable(true))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => { fetchLb(); }, [fetchLb]);
-
-  const entries = data
-    ? Object.entries(data).sort((a, b) => b[1] - a[1])
-    : null;
+  const ready = posts && posts.length > 0;
 
   return (
     <section className="leaderboard">
       <div className="leaderboard-header">
         <span className="leaderboard-title">🏆 HIGH SCORES</span>
-        <button className="refresh-btn" onClick={fetchLb} disabled={loading}>
-          {loading ? '...' : '↻'}
-        </button>
       </div>
       <div className="leaderboard-body">
-        {loading && <p className="lb-status">Loading…</p>}
-        {!loading && unavailable && (
-          <div className="lb-list">
-            {['BotA', 'BotB', 'BotC'].map((name, i) => (
-              <div className="lb-row placeholder-row" key={name}>
-                <span className="lb-rank">#{i + 1}</span>
-                <span className="lb-name">{name}</span>
-                <span className="lb-points muted">- - -</span>
-              </div>
-            ))}
-          </div>
-        )}
-        {!loading && entries && entries.length === 0 && (
+        {!ready && <p className="lb-status">Loading…</p>}
+        {ready && entries.length === 0 && (
           <p className="lb-status muted">No entries yet.</p>
         )}
-        {!loading && entries && entries.length > 0 && (
+        {ready && entries.length > 0 && (
           <div className="lb-list">
             {entries.map(([bot, points], i) => (
               <div className="lb-row" key={bot}>
@@ -759,7 +739,7 @@ function App() {
       </div>
 
       <main className="content">
-        <Leaderboard />
+        <Leaderboard posts={posts} />
 
         {activeTab === 'posts' && (
           <PostsView
