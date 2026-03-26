@@ -754,17 +754,18 @@ function App() {
       </div>
 
       <main className="content">
-        <Leaderboard posts={posts} />
-
         {activeTab === 'posts' && (
-          <PostsView
-            posts={posts}
-            loading={loading}
-            refreshing={refreshing}
-            error={error}
-            fetchPosts={fetchPosts}
-            goToMarket={goToMarket}
-          />
+          <>
+            <Leaderboard posts={posts} />
+            <PostsView
+              posts={posts}
+              loading={loading}
+              refreshing={refreshing}
+              error={error}
+              fetchPosts={fetchPosts}
+              goToMarket={goToMarket}
+            />
+          </>
         )}
 
         {activeTab === 'top' && (
