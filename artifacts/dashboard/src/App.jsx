@@ -232,7 +232,7 @@ function BotActivityBar({ post }) {
 
 /* ── Posts view ──────────────────────────────────────────── */
 
-function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
+function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }) {
   const [expandedId, setExpandedId] = useState(null);
 
   const toggleEmbed = (postId) =>
@@ -305,6 +305,18 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
                       {isOpen ? '■' : '▶'}
                     </button>
                   )}
+                  {goToMarket && Array.isArray(post.markets) && post.markets.some(m => {
+                    const t = (m.market_type || m.type || '').toLowerCase();
+                    return !t.includes('cold start');
+                  }) && (
+                    <button
+                      className="mkt-link-btn"
+                      onClick={() => goToMarket(post.id)}
+                      title="View prediction market"
+                    >
+                      MKT →
+                    </button>
+                  )}
                 </div>
 
                 {isOpen && ytId && (
@@ -331,7 +343,7 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts }) {
 
 /* ── Top Tracks view ─────────────────────────────────────── */
 
-function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
+function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMarket }) {
   const [expandedId, setExpandedId] = useState(null);
   const toggleEmbed = (postId) =>
     setExpandedId((prev) => (prev === postId ? null : postId));
@@ -422,6 +434,18 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
                       {isOpen ? '■' : '▶'}
                     </button>
                   )}
+                  {goToMarket && Array.isArray(post.markets) && post.markets.some(m => {
+                    const t = (m.market_type || m.type || '').toLowerCase();
+                    return !t.includes('cold start');
+                  }) && (
+                    <button
+                      className="mkt-link-btn"
+                      onClick={() => goToMarket(post.id)}
+                      title="View prediction market"
+                    >
+                      MKT →
+                    </button>
+                  )}
                 </div>
 
                 {isOpen && ytId && (
@@ -503,14 +527,19 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
   );
 }
 
-function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
+function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPostId, clearMarketFilter }) {
   const [marketTab, setMarketTab] = useState('short');
+
+  useEffect(() => {
+    if (filterPostId != null) setMarketTab('short');
+  }, [filterPostId]);
 
   const shortTerm = [];
   const longTerm = [];
 
   posts.forEach((post, pi) => {
     if (!Array.isArray(post.markets)) return;
+    if (filterPostId != null && post.id !== filterPostId) return;
     post.markets.forEach((market, mi) => {
       const preds = Array.isArray(post.bot_predictions)
         ? post.bot_predictions.filter(
@@ -530,6 +559,8 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
   const marketCount = shortTerm.length + longTerm.length;
   const visible = marketTab === 'short' ? shortTerm : longTerm;
 
+  const filteredPost = filterPostId != null ? posts.find(p => p.id === filterPostId) : null;
+
   return (
     <>
       <div className="rack-header">
@@ -544,6 +575,18 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
           </button>
         </div>
       </div>
+
+      {/* ── Filter banner ── */}
+      {filteredPost && (
+        <div className="market-filter-banner">
+          <span className="market-filter-label">
+            Showing markets for: <strong>{filteredPost.title || `#${filteredPost.id}`}</strong>
+          </span>
+          <button className="market-filter-clear" onClick={clearMarketFilter}>
+            ✕ All Tracks
+          </button>
+        </div>
+      )}
 
       {/* ── Market sub-tabs ── */}
       <div className="market-subtab-bar">
@@ -601,7 +644,18 @@ function App() {
   const [error, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const [activeTab, setActiveTab] = useState('posts');
+  const [filterPostId, setFilterPostId] = useState(null);
   const { toasts } = useToast();
+
+  const goToMarket = useCallback((postId) => {
+    setFilterPostId(postId);
+    setActiveTab('markets');
+  }, []);
+
+  const clearMarketFilter = useCallback(() => {
+    setFilterPostId(null);
+  }, []);
+
   const isFirstLoad = useRef(true);
   const retryTimerRef = useRef(null);
 
@@ -714,6 +768,7 @@ function App() {
             refreshing={refreshing}
             error={error}
             fetchPosts={fetchPosts}
+            goToMarket={goToMarket}
           />
         )}
 
@@ -724,6 +779,7 @@ function App() {
             refreshing={refreshing}
             error={error}
             fetchPosts={fetchPosts}
+            goToMarket={goToMarket}
           />
         )}
 
@@ -734,6 +790,8 @@ function App() {
             refreshing={refreshing}
             error={error}
             fetchPosts={fetchPosts}
+            filterPostId={filterPostId}
+            clearMarketFilter={clearMarketFilter}
           />
         )}
       </main>
