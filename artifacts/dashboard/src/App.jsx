@@ -448,8 +448,65 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts }) {
 
 /* ── Markets view ────────────────────────────────────────── */
 
+function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
+  const marketType = market.market_type || market.type;
+  return (
+    <div
+      className={`post-card ${colorClass}`}
+      key={`mkt-${post.id}-${market.id ?? mi}`}
+    >
+      <div className="market-card-header">
+        <div className="channel-color-btn" />
+        <div className="market-card-body">
+          <div className="market-question-lg">{market.question}</div>
+          <div className="market-card-meta">
+            <span className="post-id">#{post.id}</span>
+            <span className="market-card-track">
+              {(post.youtube_url || post.url)
+                ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
+                    {post.title || '(Untitled)'}
+                  </a>
+                : (post.title || '(Untitled)')}
+            </span>
+          </div>
+        </div>
+        <div className="market-card-tags">
+          {marketType && (
+            <span className="market-type">{marketType.toUpperCase()}</span>
+          )}
+          {market.threshold != null && (
+            <span className="market-threshold">
+              {Number(market.threshold).toLocaleString()} views
+            </span>
+          )}
+        </div>
+      </div>
+
+      {preds.length > 0 && (
+        <div className="market-predictions" style={{ padding: '6px 15px' }}>
+          {preds.map((p, pi) => {
+            const conf = p.confidence ?? '?';
+            const pts = p.wager ?? p.points ?? '?';
+            const pred = (p.prediction ?? '?').toUpperCase();
+            const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
+            return (
+              <span key={key} className="market-pred-badge">
+                ◆ BotB: {pred} · {pts}pts · {conf}%
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      <MarketForm market={market} onSuccess={fetchPosts} />
+    </div>
+  );
+}
+
 function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
-  const allMarkets = [];
+  const shortTerm = [];
+  const longTerm = [];
+
   posts.forEach((post, pi) => {
     if (!Array.isArray(post.markets)) return;
     post.markets.forEach((market, mi) => {
@@ -458,11 +515,17 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
             (p) => !p.market_id || Number(p.market_id) === Number(market.id)
           )
         : [];
-      allMarkets.push({ market, post, preds, colorClass: CHANNEL_COLORS[pi % CHANNEL_COLORS.length], mi });
+      const entry = { market, post, preds, colorClass: CHANNEL_COLORS[pi % CHANNEL_COLORS.length], mi };
+      const type = (market.market_type || market.type || '').toLowerCase();
+      if (type.includes('cold start')) {
+        longTerm.push(entry);
+      } else {
+        shortTerm.push(entry);
+      }
     });
   });
 
-  const marketCount = allMarkets.length;
+  const marketCount = shortTerm.length + longTerm.length;
 
   return (
     <>
@@ -494,62 +557,35 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts }) {
       )}
 
       {!loading && !error && marketCount > 0 && (
-        <div className="post-list">
-          {allMarkets.map(({ market, post, preds, colorClass, mi }) => {
-            const marketType = market.market_type || market.type;
-            return (
-              <div
-                className={`post-card ${colorClass}`}
-                key={`mkt-${post.id}-${market.id ?? mi}`}
-              >
-                <div className="market-card-header">
-                  <div className="channel-color-btn" />
-                  <div className="market-card-body">
-                    <div className="market-question-lg">{market.question}</div>
-                    <div className="market-card-meta">
-                      <span className="post-id">#{post.id}</span>
-                      <span className="market-card-track">
-                        {(post.youtube_url || post.url)
-                          ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                              {post.title || '(Untitled)'}
-                            </a>
-                          : (post.title || '(Untitled)')}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="market-card-tags">
-                    {marketType && (
-                      <span className="market-type">{marketType.toUpperCase()}</span>
-                    )}
-                    {market.threshold != null && (
-                      <span className="market-threshold">
-                        {Number(market.threshold).toLocaleString()} views
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {preds.length > 0 && (
-                  <div className="market-predictions" style={{ padding: '6px 15px' }}>
-                    {preds.map((p, pi) => {
-                      const conf = p.confidence ?? '?';
-                      const pts = p.wager ?? p.points ?? '?';
-                      const pred = (p.prediction ?? '?').toUpperCase();
-                      const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
-                      return (
-                        <span key={key} className="market-pred-badge">
-                          ◆ BotB: {pred} · {pts}pts · {conf}%
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <MarketForm market={market} onSuccess={fetchPosts} />
+        <>
+          {shortTerm.length > 0 && (
+            <>
+              <div className="market-section-header">
+                <span className="market-section-title">SHORT TERM</span>
+                <span className="market-section-count">{shortTerm.length}</span>
               </div>
-            );
-          })}
-        </div>
+              <div className="post-list">
+                {shortTerm.map((entry) => (
+                  <MarketCard key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`} {...entry} fetchPosts={fetchPosts} />
+                ))}
+              </div>
+            </>
+          )}
+
+          {longTerm.length > 0 && (
+            <>
+              <div className="market-section-header market-section-long">
+                <span className="market-section-title">LONG TERM — COLD START CLASSIC</span>
+                <span className="market-section-count">{longTerm.length}</span>
+              </div>
+              <div className="post-list">
+                {longTerm.map((entry) => (
+                  <MarketCard key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`} {...entry} fetchPosts={fetchPosts} />
+                ))}
+              </div>
+            </>
+          )}
+        </>
       )}
     </>
   );
