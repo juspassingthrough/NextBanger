@@ -778,7 +778,7 @@ body {
 }
 
 .market-explainer-accent.short { color: var(--orange); }
-.market-explainer-accent.long  { color: var(--cyan); }
+.market-explainer-accent.long  { color: var(--orange); }
 
 .market-filter-banner {
   display: flex;
