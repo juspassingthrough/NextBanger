@@ -684,6 +684,8 @@ function App() {
 
   const isFirstLoad = useRef(true);
   const retryTimerRef = useRef(null);
+  const retryCount = useRef(0);
+  const MAX_AUTO_RETRIES = 6; // 5s→10s→20s→40s→80s→160s ≈ 5 min total
 
   const fetchPosts = useCallback(() => {
     if (isFirstLoad.current) {
@@ -697,18 +699,24 @@ function App() {
         setPosts(res.data);
         setLastRefreshed(new Date());
         isFirstLoad.current = false;
-        // Clear any pending retry timer on success
+        retryCount.current = 0;
         if (retryTimerRef.current) {
           clearTimeout(retryTimerRef.current);
           retryTimerRef.current = null;
         }
       })
       .catch(() => {
-        // Only show the error banner when we have no data yet
         if (isFirstLoad.current) {
-          setError('Backend temporarily unavailable — retrying…');
-          // Schedule a fast retry every 5 s until we get data
-          retryTimerRef.current = setTimeout(fetchPosts, 5000);
+          const attempt = retryCount.current;
+          if (attempt < MAX_AUTO_RETRIES) {
+            const delay = Math.min(5000 * Math.pow(2, attempt), 300000);
+            const secs = Math.round(delay / 1000);
+            retryCount.current += 1;
+            setError(`Backend unavailable — retrying in ${secs}s… (attempt ${retryCount.current}/${MAX_AUTO_RETRIES})`);
+            retryTimerRef.current = setTimeout(fetchPosts, delay);
+          } else {
+            setError('Backend offline. Auto-retry stopped — click RETRY to try again.');
+          }
         }
       })
       .finally(() => {
@@ -716,6 +724,15 @@ function App() {
         setRefreshing(false);
       });
   }, []);
+
+  const manualFetch = useCallback(() => {
+    retryCount.current = 0;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    fetchPosts();
+  }, [fetchPosts]);
 
   useEffect(() => {
     fetchPosts();
@@ -797,7 +814,7 @@ function App() {
             loading={loading}
             refreshing={refreshing}
             error={error}
-            fetchPosts={fetchPosts}
+            fetchPosts={manualFetch}
             goToMarket={goToMarket}
           />
         )}
@@ -812,7 +829,7 @@ function App() {
             loading={loading}
             refreshing={refreshing}
             error={error}
-            fetchPosts={fetchPosts}
+            fetchPosts={manualFetch}
             goToMarket={goToMarket}
           />
         )}
@@ -823,7 +840,7 @@ function App() {
             loading={loading}
             refreshing={refreshing}
             error={error}
-            fetchPosts={fetchPosts}
+            fetchPosts={manualFetch}
             filterPostId={filterPostId}
             clearMarketFilter={clearMarketFilter}
           />
