@@ -576,16 +576,16 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
         <div className="market-explainer">
           <div className="market-explainer-title">How the Markets Work</div>
           <p className="market-explainer-body">
-            Place yes/no predictions on Short-Term momentum and Cold Start Classic potential.
+            Place yes/no predictions on songs Short-Term momentum and Cold Start Classic potential.
           </p>
           <ul className="market-explainer-list">
             <li>
-              <span className="market-explainer-accent short">Short-Term Market</span>
-              {' '}Fresh songs posted less than 30 days ago. Will this track gain strong momentum in the next 7 days?
+              <span className="market-explainer-accent short">Short term markets</span>
+              {' '}Bet points on songs posted on YouTube less than 30 days ago.
             </li>
             <li>
-              <span className="market-explainer-accent long">Cold Start Classic Market</span>
-              {' '}Songs posted between 30–120 days ago with low views. Will this track become a cult classic over time?
+              <span className="market-explainer-accent long">Cold start classics</span>
+              {' '}Bet points on songs posted on YouTube between 30–120 days ago with low views.
             </li>
           </ul>
         </div>
