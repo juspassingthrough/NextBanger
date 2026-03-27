@@ -21,6 +21,10 @@ function deduplicateById(arr: any[]): any[] {
   });
 }
 
+function stripHashtags(str: string): string {
+  return str.replace(/#\S+/g, "").replace(/\s{2,}/g, " ").trim();
+}
+
 function renameCult(str: string): string {
   return str
     .replace(/\bcult classic\b/gi, "cold start classic")
@@ -28,10 +32,11 @@ function renameCult(str: string): string {
 }
 
 function transformMarket(m: any): any {
+  const question = m.question ? stripHashtags(renameCult(m.question)) : m.question;
   return {
     ...m,
     market_type: m.market_type ? renameCult(m.market_type) : m.market_type,
-    question: m.question ? renameCult(m.question) : m.question,
+    question,
   };
 }
 
@@ -49,6 +54,7 @@ router.get("/all-posts", async (req, res) => {
     const data = raw
       .map((post) => ({
         ...post,
+        title: post.title ? stripHashtags(post.title) : post.title,
         markets: deduplicateById(parseJsonField(post.markets)).map(transformMarket),
         bot_predictions: deduplicateById(parseJsonField(post.bot_predictions)),
       }))
