@@ -314,7 +314,7 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
                       onClick={() => goToMarket(post.id)}
                       title="View prediction market"
                     >
-                      MKT →
+                      BET →
                     </button>
                   )}
                 </div>
@@ -443,7 +443,7 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
                       onClick={() => goToMarket(post.id)}
                       title="View prediction market"
                     >
-                      MKT →
+                      BET →
                     </button>
                   )}
                 </div>
