@@ -527,6 +527,40 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
   );
 }
 
+function MarketExplainer() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button className="market-info-btn" onClick={() => setOpen(true)}>
+        ⓘ How the Markets Work
+      </button>
+      {open && (
+        <div className="market-modal-overlay" onClick={() => setOpen(false)}>
+          <div className="market-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="market-modal-header">
+              <span className="market-modal-title">How the Markets Work</span>
+              <button className="market-modal-close" onClick={() => setOpen(false)}>✕</button>
+            </div>
+            <p className="market-modal-body">
+              Place yes/no predictions on songs' Short-Term momentum and Cold Start Classic potential.
+            </p>
+            <ul className="market-modal-list">
+              <li>
+                <span className="market-explainer-accent short">Short term markets</span>
+                {' '}Bet points on songs posted on YouTube less than 30 days ago.
+              </li>
+              <li>
+                <span className="market-explainer-accent long">Cold start classics</span>
+                {' '}Bet points on songs posted on YouTube between 30–120 days ago with low views.
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPostId, clearMarketFilter }) {
   const [marketTab, setMarketTab] = useState('short');
 
@@ -577,24 +611,7 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
       </div>
 
       {/* ── How it works ── */}
-      {!filteredPost && (
-        <div className="market-explainer">
-          <div className="market-explainer-title">How the Markets Work</div>
-          <p className="market-explainer-body">
-            Place yes/no predictions on songs Short-Term momentum and Cold Start Classic potential.
-          </p>
-          <ul className="market-explainer-list">
-            <li>
-              <span className="market-explainer-accent short">Short term markets</span>
-              {' '}Bet points on songs posted on YouTube less than 30 days ago.
-            </li>
-            <li>
-              <span className="market-explainer-accent long">Cold start classics</span>
-              {' '}Bet points on songs posted on YouTube between 30–120 days ago with low views.
-            </li>
-          </ul>
-        </div>
-      )}
+      {!filteredPost && <MarketExplainer />}
 
       {/* ── Filter banner ── */}
       {filteredPost && (
