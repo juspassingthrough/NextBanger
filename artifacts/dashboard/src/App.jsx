@@ -111,7 +111,6 @@ function Leaderboard({ posts }) {
 
 function MarketForm({ market, onSuccess }) {
   const [prediction, setPrediction] = useState('yes');
-  const [confidence, setConfidence] = useState('');
   const [wager, setWager] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -119,21 +118,15 @@ function MarketForm({ market, onSuccess }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     setFeedback(null);
-    const conf = Number(confidence);
     const wag = Number(wager);
-    if (confidence === '' || conf < 0 || conf > 100) {
-      setFeedback({ ok: false, msg: 'Confidence must be 0–100.' });
-      return;
-    }
     if (wager === '' || wag <= 0) {
       setFeedback({ ok: false, msg: 'Wager must be > 0.' });
       return;
     }
     setSubmitting(true);
-    api.post('/make-prediction', { market_id: market.id, prediction, confidence: conf, wager: wag })
+    api.post('/make-prediction', { market_id: market.id, prediction, wager: wag })
       .then(() => {
-        setFeedback({ ok: true, msg: `Placed: ${prediction.toUpperCase()} · ${conf}% · ${wag}pts` });
-        setConfidence('');
+        setFeedback({ ok: true, msg: `Placed: ${prediction.toUpperCase()} · ${wag}pts` });
         setWager('');
         onSuccess();
       })
@@ -151,12 +144,6 @@ function MarketForm({ market, onSuccess }) {
             <option value="yes">YES</option>
             <option value="no">NO</option>
           </select>
-        </label>
-        <label className="market-label">
-          Confidence %
-          <input className="market-input" type="number" min="0" max="100"
-            placeholder="75" value={confidence}
-            onChange={(e) => setConfidence(e.target.value)} disabled={submitting} />
         </label>
         <label className="market-label">
           Wager pts
