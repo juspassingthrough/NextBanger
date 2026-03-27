@@ -523,6 +523,29 @@ body {
 .lb-points.muted { color: var(--lcd-dim); }
 
 /* ── Rack header ─────────────────────────────────────────── */
+.posts-tagline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+.posts-tagline-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.03em;
+}
+
+.posts-tagline-sub {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
 .rack-header {
   display: flex;
   align-items: center;
