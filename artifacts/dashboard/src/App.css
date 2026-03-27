@@ -274,17 +274,17 @@ body {
 }
 
 .tab-btn.tab-scores {
-  color: #ccaa33;
+  color: #33aa55;
 }
 
 .tab-btn.tab-scores:hover {
-  color: #eedd55;
+  color: #55cc77;
 }
 
 .tab-btn.tab-scores.tab-active {
-  color: #ffdd44;
-  border-bottom-color: #ffdd44;
-  text-shadow: 0 0 10px rgba(255, 221, 68, 0.5);
+  color: #44dd66;
+  border-bottom-color: #44dd66;
+  text-shadow: 0 0 10px rgba(68, 221, 102, 0.5);
 }
 
 .tab-count {
