@@ -713,8 +713,8 @@ body {
 /* ── Play button & YouTube embed ────────────────────────── */
 .play-btn {
   flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
