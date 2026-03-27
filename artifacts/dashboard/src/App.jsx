@@ -770,22 +770,29 @@ function App() {
           >
             PREDICTION MARKETS
           </button>
+          <button
+            className={`tab-btn tab-scores ${activeTab === 'scores' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('scores')}
+          >
+            HIGH SCORES
+          </button>
         </div>
       </div>
 
       <main className="content">
         {activeTab === 'posts' && (
-          <>
-            <Leaderboard posts={posts} />
-            <PostsView
-              posts={posts}
-              loading={loading}
-              refreshing={refreshing}
-              error={error}
-              fetchPosts={fetchPosts}
-              goToMarket={goToMarket}
-            />
-          </>
+          <PostsView
+            posts={posts}
+            loading={loading}
+            refreshing={refreshing}
+            error={error}
+            fetchPosts={fetchPosts}
+            goToMarket={goToMarket}
+          />
+        )}
+
+        {activeTab === 'scores' && (
+          <Leaderboard posts={posts} />
         )}
 
         {activeTab === 'top' && (

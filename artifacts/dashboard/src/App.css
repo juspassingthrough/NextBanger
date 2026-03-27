@@ -273,6 +273,20 @@ body {
   text-shadow: 0 0 10px rgba(85, 204, 255, 0.5);
 }
 
+.tab-btn.tab-scores {
+  color: #ccaa33;
+}
+
+.tab-btn.tab-scores:hover {
+  color: #eedd55;
+}
+
+.tab-btn.tab-scores.tab-active {
+  color: #ffdd44;
+  border-bottom-color: #ffdd44;
+  text-shadow: 0 0 10px rgba(255, 221, 68, 0.5);
+}
+
 .tab-count {
   font-family: 'VT323', monospace;
   font-size: 14px;
