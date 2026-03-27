@@ -236,7 +236,7 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
   return (
     <>
       <div className="posts-tagline">
-        <span className="posts-tagline-title">NextBanger — Find the next underground hit.</span>
+        <span className="posts-tagline-title">Compete to find the next underground hit.</span>
         <span className="posts-tagline-sub">We discover fresh rap, hip-hop, indie, and electronic tracks.</span>
       </div>
 
