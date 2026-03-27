@@ -526,24 +526,29 @@ body {
 .posts-tagline {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 0 10px;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 16px 16px;
   border-bottom: 1px solid var(--border);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+  text-align: center;
 }
 
 .posts-tagline-title {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 15px;
+  font-size: 20px;
   font-weight: 700;
-  color: var(--text);
-  letter-spacing: 0.03em;
+  color: var(--orange);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 12px rgba(232, 120, 0, 0.4);
 }
 
 .posts-tagline-sub {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 12px;
-  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.02em;
 }
 
 .rack-header {
