@@ -781,16 +781,16 @@ function App() {
             BOT POSTS
           </button>
           <button
-            className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('top')}
-          >
-            TOP TRACKS
-          </button>
-          <button
             className={`tab-btn tab-markets ${activeTab === 'markets' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('markets')}
           >
             PREDICTION MARKETS
+          </button>
+          <button
+            className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
+            onClick={() => setActiveTab('top')}
+          >
+            TOP TRACKS
           </button>
           <button
             className={`tab-btn tab-scores ${activeTab === 'scores' ? 'tab-active' : ''}`}
