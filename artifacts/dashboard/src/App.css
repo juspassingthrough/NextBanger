@@ -730,6 +730,56 @@ body {
   border-color: var(--cyan);
 }
 
+.market-explainer {
+  background: #13181e;
+  border: 1px solid #1e2a35;
+  border-radius: 3px;
+  padding: 12px 16px;
+  margin: 8px 0 12px;
+}
+
+.market-explainer-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.market-explainer-body {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 0 0 8px;
+  line-height: 1.5;
+}
+
+.market-explainer-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.market-explainer-list li {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+
+.market-explainer-accent {
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.market-explainer-accent.short { color: var(--orange); }
+.market-explainer-accent.long  { color: var(--cyan); }
+
 .market-filter-banner {
   display: flex;
   align-items: center;

@@ -571,6 +571,26 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
         </div>
       </div>
 
+      {/* ── How it works ── */}
+      {!filteredPost && (
+        <div className="market-explainer">
+          <div className="market-explainer-title">How the Markets Work</div>
+          <p className="market-explainer-body">
+            Place yes/no predictions on Short-Term momentum and Cold Start Classic potential.
+          </p>
+          <ul className="market-explainer-list">
+            <li>
+              <span className="market-explainer-accent short">Short-Term Market</span>
+              {' '}Fresh songs posted less than 30 days ago. Will this track gain strong momentum in the next 7 days?
+            </li>
+            <li>
+              <span className="market-explainer-accent long">Cold Start Classic Market</span>
+              {' '}Songs posted between 30–120 days ago with low views. Will this track become a cult classic over time?
+            </li>
+          </ul>
+        </div>
+      )}
+
       {/* ── Filter banner ── */}
       {filteredPost && (
         <div className="market-filter-banner">
