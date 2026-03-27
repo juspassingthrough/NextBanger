@@ -774,11 +774,15 @@ body {
   box-shadow: 0 0 8px rgba(232, 120, 0, 0.35);
 }
 
+.market-info-btn-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 10px;
+}
+
 .market-info-btn {
   display: flex;
   align-items: center;
-  margin-left: auto;
-  margin-right: auto;
   gap: 6px;
   background: rgba(232, 120, 0, 0.1);
   border: 1px solid var(--orange);
@@ -789,7 +793,6 @@ body {
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 6px 14px;
-  margin: 8px 0 10px;
   cursor: pointer;
   text-shadow: 0 0 8px rgba(232, 120, 0, 0.4);
   transition: background 0.15s, color 0.15s, box-shadow 0.15s;

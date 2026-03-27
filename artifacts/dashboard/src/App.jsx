@@ -531,9 +531,11 @@ function MarketExplainer() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="market-info-btn" onClick={() => setOpen(true)}>
-        ⓘ How the Markets Work
-      </button>
+      <div className="market-info-btn-wrap">
+        <button className="market-info-btn" onClick={() => setOpen(true)}>
+          ⓘ How the Markets Work
+        </button>
+      </div>
       {open && (
         <div className="market-modal-overlay" onClick={() => setOpen(false)}>
           <div className="market-modal" onClick={(e) => e.stopPropagation()}>
