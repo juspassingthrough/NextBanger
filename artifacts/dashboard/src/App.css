@@ -775,24 +775,26 @@ body {
 .market-info-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: none;
-  border: 1px solid #2a3a4a;
+  gap: 6px;
+  background: rgba(232, 120, 0, 0.1);
+  border: 1px solid var(--orange);
   border-radius: 3px;
-  color: var(--text-dim);
+  color: var(--orange);
   font-family: 'Rajdhani', sans-serif;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 6px 14px;
   margin: 8px 0 10px;
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  text-shadow: 0 0 8px rgba(232, 120, 0, 0.4);
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .market-info-btn:hover {
-  color: var(--text);
-  border-color: var(--orange);
+  background: rgba(232, 120, 0, 0.2);
+  color: #ffaa44;
+  box-shadow: 0 0 10px rgba(232, 120, 0, 0.3);
 }
 
 .market-modal-overlay {
