@@ -1,5 +1,6 @@
 import express, { type Express } from "express";
 import cors from "cors";
+import session from "express-session";
 import pinoHttp from "pino-http";
 import { createProxyMiddleware } from "http-proxy-middleware";
 import router from "./routes";
@@ -28,11 +29,26 @@ app.use(
     },
   }),
 );
-app.use(cors());
+
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Local routes (e.g. GET /api/healthz)
+// Session middleware — used by the betting app auth routes
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET ?? "cowabungalink-bet-secret-changeme",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: false, // Set to true behind HTTPS proxy in production
+      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    },
+  }),
+);
+
+// Local routes (e.g. GET /api/healthz, POST /api/bet/*)
 app.use("/api", router);
 
 // Catch-all: forward unmatched /api/* requests to the external server.

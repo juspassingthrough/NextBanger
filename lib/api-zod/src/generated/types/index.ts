@@ -6,4 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./authCredentials";
+export * from "./authResponse";
+export * from "./bet";
+export * from "./betResponse";
+export * from "./errorResponse";
 export * from "./healthStatus";
+export * from "./leaderboardEntry";
+export * from "./market";
+export * from "./messageResponse";
+export * from "./placeBetRequest";
+export * from "./placeBetRequestOption";
+export * from "./user";

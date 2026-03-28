@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: bet
+    description: Betting app operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,171 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /bet/register:
+    post:
+      operationId: register
+      tags: [bet]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthCredentials"
+      responses:
+        "200":
+          description: Registered and logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error or username taken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bet/login:
+    post:
+      operationId: login
+      tags: [bet]
+      summary: Log in with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthCredentials"
+      responses:
+        "200":
+          description: Logged in successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bet/logout:
+    post:
+      operationId: logout
+      tags: [bet]
+      summary: Log out the current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /bet/me:
+    get:
+      operationId: getMe
+      tags: [bet]
+      summary: Get current user info
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bet/markets:
+    get:
+      operationId: listMarkets
+      tags: [bet]
+      summary: List all prediction markets
+      responses:
+        "200":
+          description: List of markets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Market"
+
+  /bet/bet:
+    post:
+      operationId: placeBet
+      tags: [bet]
+      summary: Place a bet on a market
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceBetRequest"
+      responses:
+        "200":
+          description: Bet placed, returns updated user balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetResponse"
+        "400":
+          description: Invalid bet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /bet/leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [bet]
+      summary: Get top 10 users by points
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /bet/my-bets:
+    get:
+      operationId: getMyBets
+      tags: [bet]
+      summary: Get the current user's bet history
+      responses:
+        "200":
+          description: List of bets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bet"
+        "401":
+          description: Not logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +201,143 @@ components:
       required:
         - status
 
+    AuthCredentials:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        points:
+          type: integer
+      required:
+        - id
+        - username
+        - points
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required:
+        - user
+        - message
+
+    Market:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        optionA:
+          type: string
+        optionB:
+          type: string
+        closesAt:
+          type: string
+          nullable: true
+        totalWagered:
+          type: integer
+      required:
+        - id
+        - title
+        - description
+        - optionA
+        - optionB
+        - totalWagered
+
+    PlaceBetRequest:
+      type: object
+      properties:
+        marketId:
+          type: integer
+        option:
+          type: string
+          enum: [A, B]
+        amount:
+          type: integer
+      required:
+        - marketId
+        - option
+        - amount
+
+    BetResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        points:
+          type: integer
+      required:
+        - message
+        - points
+
+    Bet:
+      type: object
+      properties:
+        id:
+          type: integer
+        marketId:
+          type: integer
+        marketTitle:
+          type: string
+        option:
+          type: string
+        amount:
+          type: integer
+        placedAt:
+          type: string
+      required:
+        - id
+        - marketId
+        - marketTitle
+        - option
+        - amount
+        - placedAt
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        username:
+          type: string
+        points:
+          type: integer
+      required:
+        - rank
+        - username
+        - points
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error

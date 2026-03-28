@@ -14,3 +14,104 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary Register a new user
+ */
+export const RegisterBody = zod.object({
+  username: zod.string(),
+  password: zod.string(),
+});
+
+export const RegisterResponse = zod.object({
+  user: zod.object({
+    id: zod.number(),
+    username: zod.string(),
+    points: zod.number(),
+  }),
+  message: zod.string(),
+});
+
+/**
+ * @summary Log in with username and password
+ */
+export const LoginBody = zod.object({
+  username: zod.string(),
+  password: zod.string(),
+});
+
+export const LoginResponse = zod.object({
+  user: zod.object({
+    id: zod.number(),
+    username: zod.string(),
+    points: zod.number(),
+  }),
+  message: zod.string(),
+});
+
+/**
+ * @summary Log out the current user
+ */
+export const LogoutResponse = zod.object({
+  message: zod.string(),
+});
+
+/**
+ * @summary Get current user info
+ */
+export const GetMeResponse = zod.object({
+  id: zod.number(),
+  username: zod.string(),
+  points: zod.number(),
+});
+
+/**
+ * @summary List all prediction markets
+ */
+export const ListMarketsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string(),
+  description: zod.string(),
+  optionA: zod.string(),
+  optionB: zod.string(),
+  closesAt: zod.string().nullish(),
+  totalWagered: zod.number(),
+});
+export const ListMarketsResponse = zod.array(ListMarketsResponseItem);
+
+/**
+ * @summary Place a bet on a market
+ */
+export const PlaceBetBody = zod.object({
+  marketId: zod.number(),
+  option: zod.enum(["A", "B"]),
+  amount: zod.number(),
+});
+
+export const PlaceBetResponse = zod.object({
+  message: zod.string(),
+  points: zod.number(),
+});
+
+/**
+ * @summary Get top 10 users by points
+ */
+export const GetLeaderboardResponseItem = zod.object({
+  rank: zod.number(),
+  username: zod.string(),
+  points: zod.number(),
+});
+export const GetLeaderboardResponse = zod.array(GetLeaderboardResponseItem);
+
+/**
+ * @summary Get the current user's bet history
+ */
+export const GetMyBetsResponseItem = zod.object({
+  id: zod.number(),
+  marketId: zod.number(),
+  marketTitle: zod.string(),
+  option: zod.string(),
+  amount: zod.number(),
+  placedAt: zod.string(),
+});
+export const GetMyBetsResponse = zod.array(GetMyBetsResponseItem);

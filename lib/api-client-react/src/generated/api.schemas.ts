@@ -8,3 +8,71 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AuthCredentials {
+  username: string;
+  password: string;
+}
+
+export interface User {
+  id: number;
+  username: string;
+  points: number;
+}
+
+export interface AuthResponse {
+  user: User;
+  message: string;
+}
+
+export interface Market {
+  id: number;
+  title: string;
+  description: string;
+  optionA: string;
+  optionB: string;
+  closesAt?: string | null;
+  totalWagered: number;
+}
+
+export type PlaceBetRequestOption =
+  (typeof PlaceBetRequestOption)[keyof typeof PlaceBetRequestOption];
+
+export const PlaceBetRequestOption = {
+  A: "A",
+  B: "B",
+} as const;
+
+export interface PlaceBetRequest {
+  marketId: number;
+  option: PlaceBetRequestOption;
+  amount: number;
+}
+
+export interface BetResponse {
+  message: string;
+  points: number;
+}
+
+export interface Bet {
+  id: number;
+  marketId: number;
+  marketTitle: string;
+  option: string;
+  amount: number;
+  placedAt: string;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  username: string;
+  points: number;
+}
+
+export interface MessageResponse {
+  message: string;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
