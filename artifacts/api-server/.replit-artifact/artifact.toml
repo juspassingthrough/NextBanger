@@ -14,12 +14,10 @@ run = "pnpm --filter @workspace/api-server run dev"
 
 [services.production]
 build = "pnpm --filter @workspace/api-server run build"
-
-[services.production.run]
-args = ["node", "artifacts/api-server/dist/index.js"]
-
-[services.production.run.env]
-PORT = "8080"
+run = ["node", "artifacts/api-server/dist/index.js"]
 
 [services.production.health.startup]
 path = "/api/healthz"
+
+[services.env]
+PORT = "8080"
