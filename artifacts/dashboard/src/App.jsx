@@ -127,6 +127,95 @@ function AuthModal({ onClose, onLogin }) {
   );
 }
 
+/* ── Notification bell ───────────────────────────────────── */
+
+function NotificationBell({ user, onPointsUpdate }) {
+  const [notifications, setNotifications] = useState([]);
+  const [open, setOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const unread = notifications.length;
+
+  const fetchNotifications = useCallback(() => {
+    if (!user) return;
+    api.get('/bet/notifications')
+      .then((res) => {
+        setNotifications(res.data.notifications || []);
+        if (onPointsUpdate && res.data.points != null) {
+          onPointsUpdate(res.data.points);
+        }
+      })
+      .catch(() => {});
+  }, [user, onPointsUpdate]);
+
+  // Poll every 30 s; also fire immediately when user logs in
+  useEffect(() => {
+    if (!user) { setNotifications([]); return; }
+    fetchNotifications();
+    const id = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(id);
+  }, [user, fetchNotifications]);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const handleOpen = () => {
+    const next = !open;
+    setOpen(next);
+    // Mark all read when opening
+    if (next && unread > 0) {
+      api.post('/bet/notifications/read').then(() => setNotifications([])).catch(() => {});
+    }
+  };
+
+  if (!user) return null;
+
+  return (
+    <div className="notif-wrap" ref={dropdownRef}>
+      <button className="notif-btn" onClick={handleOpen} title="Notifications">
+        <span className="notif-icon">🔔</span>
+        {unread > 0 && <span className="notif-badge">{unread > 9 ? '9+' : unread}</span>}
+      </button>
+
+      {open && (
+        <div className="notif-dropdown">
+          <div className="notif-header">MARKET RESULTS</div>
+          {notifications.length === 0 ? (
+            <p className="notif-empty">No settled markets yet — check back soon!</p>
+          ) : (
+            notifications.map((n) => {
+              const betLabel  = n.userOption   === 'A' ? 'YES' : 'NO';
+              const resLabel  = n.marketResult === 'A' ? 'YES' : 'NO';
+              return (
+                <div key={n.id} className={`notif-item ${n.won ? 'notif-win' : 'notif-loss'}`}>
+                  <div className="notif-market">{n.marketTitle}</div>
+                  <div className="notif-detail">
+                    You bet <strong>{betLabel}</strong> · Settled <strong>{resLabel}</strong>
+                  </div>
+                  <div className={`notif-result ${n.won ? 'notif-won' : 'notif-lost'}`}>
+                    {n.won
+                      ? `🏆 WON +${n.payout.toLocaleString()} pts`
+                      : `💀 LOST — better luck next time`}
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── Leaderboard ─────────────────────────────────────────── */
 
 function Leaderboard() {
@@ -878,6 +967,7 @@ function App() {
                 <span className="lcd-label">pts</span>
               </div>
               <span className="tb-username">{user.username}</span>
+              <NotificationBell user={user} onPointsUpdate={handlePointsUpdate} />
               <button className="tb-logout-btn" onClick={handleLogout} title="Log out">LOG OUT</button>
             </div>
           ) : (

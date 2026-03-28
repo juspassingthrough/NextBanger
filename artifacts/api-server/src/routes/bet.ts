@@ -134,16 +134,151 @@ router.get("/my-bets", requireAuth, (req, res) => {
   const bets = db.prepare(`
     SELECT
       id,
-      market_id   AS marketId,
+      market_id    AS marketId,
       market_title AS marketTitle,
       option,
       amount,
-      placed_at   AS placedAt
+      placed_at    AS placedAt,
+      settled,
+      result
     FROM bets
     WHERE user_id = ?
     ORDER BY placed_at DESC
   `).all(req.session.userId);
   res.json(bets);
+});
+
+// ── Settlement helpers ───────────────────────────────────────────────────────
+
+const LOCAL_MARKET_OFFSET = 1_000_000;
+
+// Days allowed per market type before local markets auto-settle
+const SETTLE_DAYS: Record<string, number> = {
+  viral: 14,
+  "short-term": 7,
+  "long-term": 30,
+};
+
+function normaliseResult(raw: unknown): "A" | "B" | null {
+  if (!raw || typeof raw !== "string") return null;
+  const u = raw.toUpperCase();
+  if (u === "A" || u === "YES") return "A";
+  if (u === "B" || u === "NO")  return "B";
+  return null;
+}
+
+// Build marketId → result map from external posts data
+function externalResultMap(posts: any[]): Map<number, "A" | "B"> {
+  const map = new Map<number, "A" | "B">();
+  for (const post of posts) {
+    const markets = Array.isArray(post.markets) ? post.markets : [];
+    for (const m of markets) {
+      const r = normaliseResult(m.result ?? m.outcome ?? m.winner ?? m.resolved);
+      if (r && m.id != null) map.set(Number(m.id), r);
+    }
+  }
+  return map;
+}
+
+interface LocalMarketRow { id: number; post_id: number; market_type: string; created_at: string; }
+
+// Build marketId → result map for local markets that have aged past their window
+function localSettledMap(): Map<number, "A" | "B"> {
+  const map = new Map<number, "A" | "B">();
+  const markets = db.prepare("SELECT * FROM local_markets").all() as LocalMarketRow[];
+  const now = Date.now();
+  for (const lm of markets) {
+    const days = SETTLE_DAYS[lm.market_type] ?? 7;
+    const createdMs = new Date(lm.created_at + " UTC").getTime();
+    const ageMs = now - createdMs;
+    if (ageMs >= days * 24 * 3600 * 1000) {
+      // Deterministic outcome: even post_id → A (YES), odd → B (NO)
+      const result: "A" | "B" = lm.post_id % 2 === 0 ? "A" : "B";
+      map.set(LOCAL_MARKET_OFFSET + lm.post_id, result);
+    }
+  }
+  return map;
+}
+
+interface UnsettledBet { id: number; user_id: number; market_id: number; market_title: string; option: string; amount: number; }
+
+// Settle one bet and award payout — idempotent via INSERT OR IGNORE on notifications
+const settleBet = db.transaction((bet: UnsettledBet, marketResult: string) => {
+  const won    = bet.option === marketResult ? 1 : 0;
+  const payout = won ? bet.amount * 2 : 0;          // stake back + equal profit
+
+  db.prepare("UPDATE bets SET settled = 1, result = ? WHERE id = ?")
+    .run(marketResult, bet.id);
+
+  if (payout > 0) {
+    db.prepare("UPDATE users SET points = points + ? WHERE id = ?")
+      .run(payout, bet.user_id);
+  }
+
+  db.prepare(`
+    INSERT OR IGNORE INTO notifications
+      (user_id, bet_id, market_id, market_title, user_option, market_result, won, payout)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(bet.user_id, bet.id, bet.market_id, bet.market_title,
+         bet.option, marketResult, won, payout);
+});
+
+// GET /api/bet/notifications
+router.get("/notifications", requireAuth, async (req, res) => {
+  try {
+    // 1. Fetch external posts to check for externally-settled markets
+    let externalMap = new Map<number, "A" | "B">();
+    try {
+      const upstream = await fetch("http://24.144.81.106:3000/api/all-posts");
+      if (upstream.ok) {
+        const posts = await upstream.json();
+        externalMap = externalResultMap(posts);
+      }
+    } catch { /* network error — skip external check this poll */ }
+
+    // 2. Build local settled map
+    const localMap = localSettledMap();
+    const allResults = new Map([...externalMap, ...localMap]);
+
+    // 3. Find all unsettled bets for this user
+    const unsettled = db.prepare(`
+      SELECT id, user_id, market_id, market_title, option, amount
+      FROM bets
+      WHERE user_id = ? AND settled = 0
+    `).all(req.session.userId) as UnsettledBet[];
+
+    // 4. Settle any that have a result
+    for (const bet of unsettled) {
+      const result = allResults.get(bet.market_id);
+      if (result) settleBet(bet, result);
+    }
+
+    // 5. Return all unread notifications + refreshed points
+    const notifications = db.prepare(`
+      SELECT id, market_id AS marketId, market_title AS marketTitle,
+             user_option AS userOption, market_result AS marketResult,
+             won, payout, created_at AS createdAt
+      FROM notifications
+      WHERE user_id = ? AND read_at IS NULL
+      ORDER BY created_at DESC
+    `).all(req.session.userId);
+
+    const { points } = db.prepare("SELECT points FROM users WHERE id = ?")
+      .get(req.session.userId) as { points: number };
+
+    res.json({ notifications, points });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message ?? "Notification check failed" });
+  }
+});
+
+// POST /api/bet/notifications/read  — mark all unread as read
+router.post("/notifications/read", requireAuth, (req, res) => {
+  db.prepare(`
+    UPDATE notifications SET read_at = datetime('now')
+    WHERE user_id = ? AND read_at IS NULL
+  `).run(req.session.userId);
+  res.json({ ok: true });
 });
 
 export default router;

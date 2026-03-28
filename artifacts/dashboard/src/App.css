@@ -1537,6 +1537,121 @@ body {
   padding: 0;
 }
 
+/* ── Notification bell ───────────────────────────────────── */
+
+.notif-wrap {
+  position: relative;
+}
+
+.notif-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 24px;
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.1s, border-color 0.1s;
+}
+
+.notif-btn:hover { background: var(--border); border-color: var(--text-dim); }
+
+.notif-icon { font-size: 13px; line-height: 1; }
+
+.notif-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  background: var(--orange);
+  color: #fff;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: pop-in 0.15s ease;
+}
+
+.notif-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  max-width: 95vw;
+  background: var(--surface-2);
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  z-index: 1500;
+  animation: pop-in 0.12s ease;
+  overflow: hidden;
+}
+
+.notif-header {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: var(--text-dim);
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.notif-empty {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 16px 14px;
+  text-align: center;
+  margin: 0;
+}
+
+.notif-item {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid transparent;
+}
+
+.notif-item:last-child { border-bottom: none; }
+
+.notif-item.notif-win  { border-left-color: var(--green); }
+.notif-item.notif-loss { border-left-color: #ee5555; }
+
+.notif-market {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.notif-detail {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.notif-result {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.notif-won  { color: var(--green); }
+.notif-lost { color: #ee5555; }
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 600px) {
   .channel-score-col { display: none; }

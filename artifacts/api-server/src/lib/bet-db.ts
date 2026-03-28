@@ -40,14 +40,34 @@ db.exec(`
     threshold    INTEGER NOT NULL DEFAULT 10000,
     created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS notifications (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL REFERENCES users(id),
+    bet_id        INTEGER NOT NULL UNIQUE,
+    market_id     INTEGER NOT NULL,
+    market_title  TEXT    NOT NULL,
+    user_option   TEXT    NOT NULL,
+    market_result TEXT    NOT NULL,
+    won           INTEGER NOT NULL,
+    payout        INTEGER NOT NULL,
+    read_at       TEXT,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
-// ── Migrate: add market_title column if it doesn't exist yet ─────────────
+// ── Migrations ───────────────────────────────────────────────────────────────
 
 const betCols = (db.prepare("PRAGMA table_info(bets)").all() as Array<{ name: string }>)
   .map((c) => c.name);
 if (!betCols.includes("market_title")) {
   db.exec("ALTER TABLE bets ADD COLUMN market_title TEXT NOT NULL DEFAULT ''");
+}
+if (!betCols.includes("settled")) {
+  db.exec("ALTER TABLE bets ADD COLUMN settled INTEGER NOT NULL DEFAULT 0");
+}
+if (!betCols.includes("result")) {
+  db.exec("ALTER TABLE bets ADD COLUMN result TEXT");
 }
 
 export default db;
