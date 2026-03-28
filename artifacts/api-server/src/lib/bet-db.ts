@@ -31,9 +31,18 @@ db.exec(`
     amount       INTEGER NOT NULL CHECK (amount > 0),
     placed_at    TEXT    NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS local_markets (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id      INTEGER NOT NULL UNIQUE,
+    question     TEXT    NOT NULL,
+    market_type  TEXT    NOT NULL DEFAULT 'short-term',
+    threshold    INTEGER NOT NULL DEFAULT 10000,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
-// ── Migrate: add market_title column if it doesn't exist yet ──────────────
+// ── Migrate: add market_title column if it doesn't exist yet ─────────────
 
 const betCols = (db.prepare("PRAGMA table_info(bets)").all() as Array<{ name: string }>)
   .map((c) => c.name);
