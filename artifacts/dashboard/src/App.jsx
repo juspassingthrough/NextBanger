@@ -384,11 +384,11 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
     <>
       <div className="posts-tagline">
         <span className="posts-tagline-title">Compete to find the next underground hit.</span>
-        <span className="posts-tagline-sub">We discover fresh rap, hip-hop, indie, and electronic tracks.</span>
+        <span className="posts-tagline-sub">We discover the freshest rap, hip-hop, indie, and electronic tracks and let you bet on their Views, Likes, and Comments.</span>
       </div>
 
       <div className="rack-header">
-        <span className="rack-title">Bot Posts</span>
+        <span className="rack-title">Fresh Drops</span>
         <div className="rack-controls">
           <div className="lcd-display" style={{ fontSize: '16px' }}>
             <span>{posts.length.toString().padStart(3, '0')}</span>
@@ -452,14 +452,11 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
                       {isOpen ? '■' : '▶'}
                     </button>
                   )}
-                  {goToMarket && Array.isArray(post.markets) && post.markets.some(m => {
-                    const t = (m.market_type || m.type || '').toLowerCase();
-                    return !t.includes('cold start');
-                  }) && (
+                  {goToMarket && Array.isArray(post.markets) && post.markets.length > 0 && (
                     <button
                       className="mkt-link-btn"
                       onClick={() => goToMarket(post.id)}
-                      title="View prediction market"
+                      title="View 7-Day Markets"
                     >
                       BET
                     </button>
@@ -581,14 +578,11 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
                       {isOpen ? '■' : '▶'}
                     </button>
                   )}
-                  {goToMarket && Array.isArray(post.markets) && post.markets.some(m => {
-                    const t = (m.market_type || m.type || '').toLowerCase();
-                    return !t.includes('cold start');
-                  }) && (
+                  {goToMarket && Array.isArray(post.markets) && post.markets.length > 0 && (
                     <button
                       className="mkt-link-btn"
                       onClick={() => goToMarket(post.id)}
-                      title="View prediction market"
+                      title="View 7-Day Markets"
                     >
                       BET
                     </button>
@@ -617,49 +611,70 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
   );
 }
 
+/* ── Market helpers ──────────────────────────────────────── */
+
+function getMarketLabel(type) {
+  const t = (type || '').toLowerCase();
+  if (t === 'views')    return 'Views Market';
+  if (t === 'likes')    return 'Likes Market';
+  if (t === 'comments') return 'Comments Market';
+  return (type || 'Market').replace(/_/g, ' ');
+}
+
+function getMetricUnit(type) {
+  const t = (type || '').toLowerCase();
+  if (t === 'likes')    return 'likes';
+  if (t === 'comments') return 'comments';
+  return 'views';
+}
+
+function formatTimeLeft(resolvesAt) {
+  if (!resolvesAt) return '7-Day Market';
+  const ms = new Date(resolvesAt) - Date.now();
+  if (ms <= 0) return 'Resolving…';
+  const days  = Math.floor(ms / 86400000);
+  const hours = Math.floor((ms % 86400000) / 3600000);
+  if (days > 0) return `${days}d ${hours}h left`;
+  const mins = Math.floor((ms % 3600000) / 60000);
+  return `${hours}h ${mins}m left`;
+}
+
 /* ── Markets view ────────────────────────────────────────── */
 
-function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onAuthRequired, onPointsUpdate }) {
-  const marketType = market.market_type || market.type;
+function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onAuthRequired, onPointsUpdate, compact }) {
+  const rawType   = market.market_type || market.type || '';
+  const label     = getMarketLabel(rawType);
+  const unit      = getMetricUnit(rawType);
+  const typeLower = rawType.toLowerCase();
+  const timeLeft  = formatTimeLeft(market.resolves_at);
+  const resolved  = !!market.resolved;
+
   return (
-    <div
-      className={`post-card ${colorClass}`}
-      key={`mkt-${post.id}-${market.id ?? mi}`}
-    >
-      <div className="market-card-header">
-        <div className="channel-color-btn" />
-        <div className="market-card-body">
-          <div className="market-question-lg">{market.question}</div>
-          <div className="market-card-meta">
-            <span className="post-id">#{post.id}</span>
-            <span className="market-card-track">
-              {(post.youtube_url || post.url)
-                ? <a href={post.youtube_url || post.url} target="_blank" rel="noreferrer">
-                    ▶ {post.title || '(Untitled)'}
-                  </a>
-                : (post.title || '(Untitled)')}
-            </span>
-          </div>
-        </div>
-        <div className="market-card-tags">
-          {marketType && (
-            <span className="market-type">{marketType.toUpperCase()}</span>
-          )}
-          {market.threshold != null && (
-            <span className="market-threshold">
-              {Number(market.threshold).toLocaleString()} views
-            </span>
-          )}
-        </div>
+    <div className={`market-mini-card market-type-${typeLower}`}>
+      <div className="mmc-type-badge">{label}</div>
+
+      {market.question && (
+        <div className="mmc-question">{market.question}</div>
+      )}
+
+      <div className="mmc-meta-row">
+        {market.threshold != null && (
+          <span className="mmc-threshold">
+            {Number(market.threshold).toLocaleString()} {unit} in 7 days
+          </span>
+        )}
+        <span className={`mmc-time ${resolved ? 'mmc-resolved' : ''}`}>
+          {resolved ? '✓ Resolved' : timeLeft}
+        </span>
       </div>
 
       {preds.length > 0 && (
-        <div className="market-predictions" style={{ padding: '6px 15px' }}>
+        <div className="market-predictions">
           {preds.map((p, pi) => {
             const conf = p.confidence ?? '?';
-            const pts = p.wager ?? p.points ?? '?';
+            const pts  = p.wager ?? p.points ?? '?';
             const pred = (p.prediction ?? '?').toUpperCase();
-            const key = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
+            const key  = p.id != null ? `pred-${p.id}` : `pred-${market.id ?? mi}-${pi}`;
             return (
               <span key={key} className="market-pred-badge">
                 ◆ BotB: {pred} · {pts}pts · {conf}%
@@ -669,13 +684,80 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
         </div>
       )}
 
-      <MarketForm
-        market={market}
-        onSuccess={fetchPosts}
-        user={user}
-        onAuthRequired={onAuthRequired}
-        onPointsUpdate={onPointsUpdate}
-      />
+      {resolved ? (
+        <p className="mmc-resolved-msg">Market settled — check your notifications for results.</p>
+      ) : (
+        <MarketForm
+          market={market}
+          onSuccess={fetchPosts}
+          user={user}
+          onAuthRequired={onAuthRequired}
+          onPointsUpdate={onPointsUpdate}
+        />
+      )}
+    </div>
+  );
+}
+
+function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthRequired, onPointsUpdate }) {
+  const ytId = getYouTubeId(post.youtube_url || post.url);
+  return (
+    <div className={`track-group ${colorClass}`}>
+      <div className="track-group-header">
+        <div className="channel-color-btn" />
+        <div className="track-group-info">
+          <div className="post-title">{post.title || '(Untitled)'}</div>
+          <div className="post-meta">
+            {post.id && <span className="post-id">#{post.id}</span>}
+            <span>{post.bot_name || post.artist || 'Unknown'}</span>
+            {post.judged_score != null && (
+              <span className="tg-score">{Number(post.judged_score).toFixed(1)} score</span>
+            )}
+          </div>
+        </div>
+        <div className="track-group-badges">
+          {markets.map((m) => {
+            const t = (m.market_type || m.type || '').toLowerCase();
+            return (
+              <span key={m.id ?? t} className={`tg-type-pill tg-pill-${t}`}>
+                {t.toUpperCase()}
+              </span>
+            );
+          })}
+        </div>
+        {ytId && (
+          <a
+            className="tg-yt-link"
+            href={`https://youtu.be/${ytId}`}
+            target="_blank"
+            rel="noreferrer"
+            title="Open on YouTube"
+          >▶</a>
+        )}
+      </div>
+      <div className="track-markets-grid">
+        {markets.map((market, mi) => {
+          const preds = Array.isArray(post.bot_predictions)
+            ? post.bot_predictions.filter(
+                (p) => !p.market_id || Number(p.market_id) === Number(market.id)
+              )
+            : [];
+          return (
+            <MarketCard
+              key={`mkt-${post.id}-${market.id ?? mi}`}
+              market={market}
+              post={post}
+              preds={preds}
+              colorClass={colorClass}
+              mi={mi}
+              fetchPosts={fetchPosts}
+              user={user}
+              onAuthRequired={onAuthRequired}
+              onPointsUpdate={onPointsUpdate}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -686,29 +768,36 @@ function MarketExplainer() {
     <>
       <div className="market-info-btn-wrap">
         <button className="market-info-btn" onClick={() => setOpen(true)}>
-          ⓘ How the Markets Work
+          ⓘ How the 7-Day Markets Work
         </button>
       </div>
       {open && (
         <div className="market-modal-overlay" onClick={() => setOpen(false)}>
           <div className="market-modal" onClick={(e) => e.stopPropagation()}>
             <div className="market-modal-header">
-              <span className="market-modal-title">How the Markets Work</span>
+              <span className="market-modal-title">How the 7-Day Markets Work</span>
               <button className="market-modal-close" onClick={() => setOpen(false)}>✕</button>
             </div>
             <p className="market-modal-body">
-              Place yes/no predictions on songs' Short-Term momentum and Cold Start Classic potential.
+              Every fresh track gets three separate 7-day prediction markets. Bet YES or NO on whether the song hits its target within a week of being posted.
             </p>
             <ul className="market-modal-list">
               <li>
-                <span className="market-explainer-accent short">Short term markets</span>
-                {' '}Bet points on songs posted on YouTube less than 30 days ago.
+                <span className="market-explainer-accent views">Views Market</span>
+                {' '}Will this track hit its view count target within 7 days?
               </li>
               <li>
-                <span className="market-explainer-accent long">Cold start classics</span>
-                {' '}Bet points on songs posted on YouTube between 30–120 days ago with low views.
+                <span className="market-explainer-accent likes">Likes Market</span>
+                {' '}Will this track hit its like count target within 7 days?
+              </li>
+              <li>
+                <span className="market-explainer-accent comments">Comments Market</span>
+                {' '}Will this track hit its comment count target within 7 days?
               </li>
             </ul>
+            <p className="market-modal-body" style={{ marginTop: '10px', opacity: 0.7 }}>
+              Winners get 2× their stake back. Markets settle automatically after 7 days.
+            </p>
           </div>
         </div>
       )}
@@ -717,46 +806,41 @@ function MarketExplainer() {
 }
 
 function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPostId, clearMarketFilter, user, onAuthRequired, onPointsUpdate }) {
-  const [marketTab, setMarketTab] = useState('short');
+  const [typeTab, setTypeTab] = useState('all');
 
   useEffect(() => {
-    if (filterPostId != null) setMarketTab('short');
+    if (filterPostId != null) setTypeTab('all');
   }, [filterPostId]);
 
-  const shortTerm = [];
-  const longTerm = [];
-
-  posts.forEach((post, pi) => {
-    if (!Array.isArray(post.markets)) return;
-    if (filterPostId != null && post.id !== filterPostId) return;
-    post.markets.forEach((market, mi) => {
-      const preds = Array.isArray(post.bot_predictions)
-        ? post.bot_predictions.filter(
-            (p) => !p.market_id || Number(p.market_id) === Number(market.id)
-          )
-        : [];
-      const entry = { market, post, preds, colorClass: CHANNEL_COLORS[pi % CHANNEL_COLORS.length], mi };
-      const type = (market.market_type || market.type || '').toLowerCase();
-      if (type.includes('cold start')) {
-        longTerm.push(entry);
-      } else {
-        shortTerm.push(entry);
-      }
+  // Build track groups filtered by post and market type
+  const trackGroups = useMemo(() => {
+    const groups = [];
+    posts.forEach((post, pi) => {
+      if (!Array.isArray(post.markets) || post.markets.length === 0) return;
+      if (filterPostId != null && post.id !== filterPostId) return;
+      const filtered = typeTab === 'all'
+        ? post.markets
+        : post.markets.filter(m => (m.market_type || m.type || '').toLowerCase() === typeTab);
+      if (filtered.length === 0) return;
+      groups.push({
+        post,
+        markets: filtered,
+        colorClass: CHANNEL_COLORS[pi % CHANNEL_COLORS.length],
+      });
     });
-  });
+    return groups;
+  }, [posts, filterPostId, typeTab]);
 
-  const marketCount = shortTerm.length + longTerm.length;
-  const visible = marketTab === 'short' ? shortTerm : longTerm;
-
+  const totalMarkets = posts.reduce((n, p) => n + (Array.isArray(p.markets) ? p.markets.length : 0), 0);
   const filteredPost = filterPostId != null ? posts.find(p => p.id === filterPostId) : null;
 
   return (
     <>
       <div className="rack-header">
-        <span className="rack-title">Prediction Markets</span>
+        <span className="rack-title">7-Day Markets</span>
         <div className="rack-controls">
           <div className="lcd-display" style={{ fontSize: '16px' }}>
-            <span>{marketCount.toString().padStart(3, '0')}</span>
+            <span>{totalMarkets.toString().padStart(3, '0')}</span>
             <span className="lcd-label">markets</span>
           </div>
           <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
@@ -765,10 +849,8 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
         </div>
       </div>
 
-      {/* ── How it works ── */}
       {!filteredPost && <MarketExplainer />}
 
-      {/* ── Filter banner ── */}
       {filteredPost && (
         <div className="market-filter-banner">
           <span className="market-filter-label">
@@ -780,22 +862,22 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
         </div>
       )}
 
-      {/* ── Market sub-tabs ── */}
+      {/* ── Market type tabs ── */}
       <div className="market-subtab-bar">
-        <button
-          className={`market-subtab ${marketTab === 'short' ? 'market-subtab-active' : ''}`}
-          onClick={() => setMarketTab('short')}
-        >
-          SHORT TERM
-          <span className="market-subtab-count">{shortTerm.length}</span>
-        </button>
-        <button
-          className={`market-subtab market-subtab-long ${marketTab === 'long' ? 'market-subtab-active market-subtab-long-active' : ''}`}
-          onClick={() => setMarketTab('long')}
-        >
-          COLD START CLASSIC
-          <span className="market-subtab-count">{longTerm.length}</span>
-        </button>
+        {[
+          { id: 'all',      label: 'ALL MARKETS' },
+          { id: 'views',    label: '👁 VIEWS' },
+          { id: 'likes',    label: '♥ LIKES' },
+          { id: 'comments', label: '💬 COMMENTS' },
+        ].map(({ id, label }) => (
+          <button
+            key={id}
+            className={`market-subtab market-subtab-${id} ${typeTab === id ? `market-subtab-active market-subtab-${id}-active` : ''}`}
+            onClick={() => setTypeTab(id)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       {loading && <p className="status">Loading markets…</p>}
@@ -808,16 +890,18 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
         </div>
       )}
 
-      {!loading && !error && visible.length === 0 && (
+      {!loading && !error && trackGroups.length === 0 && (
         <p className="status">No markets in this category.</p>
       )}
 
-      {!loading && !error && visible.length > 0 && (
-        <div className="post-list">
-          {visible.map((entry) => (
-            <MarketCard
-              key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`}
-              {...entry}
+      {!loading && !error && trackGroups.length > 0 && (
+        <div className="track-group-list">
+          {trackGroups.map((g) => (
+            <TrackMarketGroup
+              key={`tg-${g.post.id}`}
+              post={g.post}
+              markets={g.markets}
+              colorClass={g.colorClass}
               fetchPosts={fetchPosts}
               user={user}
               onAuthRequired={onAuthRequired}
@@ -990,13 +1074,13 @@ function App() {
             className={`tab-btn ${activeTab === 'posts' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('posts')}
           >
-            BOT POSTS
+            FRESH DROPS
           </button>
           <button
             className={`tab-btn tab-markets ${activeTab === 'markets' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('markets')}
           >
-            PREDICTION MARKETS
+            7-DAY MARKETS
           </button>
           <button
             className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
