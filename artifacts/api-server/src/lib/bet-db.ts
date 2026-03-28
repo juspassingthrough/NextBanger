@@ -1,9 +1,11 @@
 import Database from "better-sqlite3";
 import path from "path";
-import { fileURLToPath } from "url";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.join(__dirname, "../../bet.sqlite");
+// __dirname is injected by esbuild's CJS bundle; in development tsx also provides it
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore - __dirname exists in CJS and tsx environments
+const _dir: string = typeof __dirname !== "undefined" ? __dirname : process.cwd();
+const DB_PATH = path.resolve(_dir, "../../bet.sqlite");
 
 const db = new Database(DB_PATH);
 
