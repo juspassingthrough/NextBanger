@@ -1366,6 +1366,177 @@ body {
 .toast-error   { background: #2a1010; color: #ee5555; border: 1px solid #4a1818; }
 .toast-info    { background: #141828; color: #7799ff; border: 1px solid #223060; }
 
+/* ── Toolbar auth elements ───────────────────────────────── */
+
+.tb-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.tb-points {
+  border-color: var(--orange) !important;
+  color: var(--orange) !important;
+}
+
+.tb-username {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tb-login-btn, .tb-logout-btn {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  padding: 3px 10px;
+  border-radius: 3px;
+  border: 1px solid var(--border-hi);
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s;
+  white-space: nowrap;
+}
+
+.tb-login-btn {
+  background: var(--orange);
+  color: #fff;
+  border-color: var(--orange);
+  margin-left: auto;
+}
+
+.tb-login-btn:hover { opacity: 0.85; }
+
+.tb-logout-btn {
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.tb-logout-btn:hover { background: var(--border); color: var(--text); }
+
+/* ── Auth modal ──────────────────────────────────────────── */
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-modal {
+  background: var(--surface-2);
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  padding: 28px 28px 24px;
+  width: 360px;
+  max-width: 95vw;
+  animation: pop-in 0.15s ease;
+}
+
+.auth-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.auth-modal-title {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--text);
+}
+
+.auth-modal-note {
+  font-size: 13px;
+  color: var(--green);
+  margin: -8px 0 14px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+}
+
+.auth-input {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: 4px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.auth-input:focus { border-color: var(--orange); }
+
+.auth-error {
+  font-size: 13px;
+  color: #ee5555;
+  margin: -6px 0 0;
+}
+
+.auth-submit {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 10px 0;
+  background: var(--orange);
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: opacity 0.1s;
+  margin-top: 4px;
+}
+
+.auth-submit:hover:not(:disabled) { opacity: 0.85; }
+.auth-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.auth-toggle {
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: center;
+  margin-top: 16px;
+}
+
+.auth-toggle button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--orange);
+  font-size: 13px;
+  text-decoration: underline;
+  padding: 0;
+}
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 600px) {
   .channel-score-col { display: none; }
@@ -1373,4 +1544,6 @@ body {
   .market-label, .market-select, .market-input, .predict-btn { width: 100%; }
   .toast-container { right: 8px; bottom: 28px; left: 8px; }
   .toast { max-width: 100%; }
+  .tb-username { display: none; }
+  .auth-modal { padding: 20px 16px; }
 }

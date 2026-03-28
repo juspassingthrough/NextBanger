@@ -50,36 +50,97 @@ function ToastContainer({ toasts }) {
   );
 }
 
+/* ── Auth modal ──────────────────────────────────────────── */
+
+function AuthModal({ onClose, onLogin }) {
+  const [mode, setMode] = useState('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState(null);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    setErr(null);
+    setSubmitting(true);
+    const endpoint = mode === 'login' ? '/bet/login' : '/bet/register';
+    api.post(endpoint, { username: username.trim(), password })
+      .then((res) => {
+        onLogin(res.data.user);
+        onClose();
+      })
+      .catch((e) => setErr(e.response?.data?.error || 'Something went wrong'))
+      .finally(() => setSubmitting(false));
+  };
+
+  return (
+    <div className="auth-overlay" onClick={onClose}>
+      <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="auth-modal-header">
+          <span className="auth-modal-title">
+            {mode === 'login' ? 'Log In' : 'Create Account'}
+          </span>
+          <button className="market-modal-close" onClick={onClose}>✕</button>
+        </div>
+        {mode === 'register' && (
+          <p className="auth-modal-note">New accounts start with 1,000 points.</p>
+        )}
+        <form className="auth-form" onSubmit={handleSubmit}>
+          <label className="auth-label">
+            Username
+            <input
+              className="auth-input"
+              type="text"
+              autoComplete="username"
+              placeholder="Enter username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={submitting}
+            />
+          </label>
+          <label className="auth-label">
+            Password
+            <input
+              className="auth-input"
+              type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              placeholder="Enter password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={submitting}
+            />
+          </label>
+          {err && <p className="auth-error">{err}</p>}
+          <button className="auth-submit" type="submit" disabled={submitting}>
+            {submitting ? '…' : mode === 'login' ? 'LOG IN' : 'REGISTER'}
+          </button>
+        </form>
+        <div className="auth-toggle">
+          {mode === 'login' ? (
+            <>No account? <button onClick={() => { setMode('register'); setErr(null); }}>Register here</button></>
+          ) : (
+            <>Have an account? <button onClick={() => { setMode('login'); setErr(null); }}>Log in</button></>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /* ── Leaderboard ─────────────────────────────────────────── */
 
-function Leaderboard({ posts }) {
-  const entries = useMemo(() => {
-    const totals = {};
+function Leaderboard() {
+  const [entries, setEntries] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-    (posts || []).forEach((post) => {
-      // BotA score: sum of all upvote_count values
-      const upvotes = Number(post.upvote_count) || 0;
-      if (upvotes > 0) {
-        totals['BotA'] = (totals['BotA'] || 0) + upvotes;
-      }
+  useEffect(() => {
+    api.get('/bet/leaderboard')
+      .then((res) => setEntries(res.data))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
-      // Other bots: sum wagers from bot_predictions, keyed by bot name
-      if (Array.isArray(post.bot_predictions)) {
-        post.bot_predictions.forEach((p) => {
-          const botName = p.bot_name || p.bot || (p.bot_id ? `Bot${p.bot_id}` : null);
-          if (!botName) return;
-          const wager = Number(p.wager) || 0;
-          totals[botName] = (totals[botName] || 0) + wager;
-        });
-      }
-    });
-
-    return Object.entries(totals)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3);
-  }, [posts]);
-
-  const ready = posts && posts.length > 0;
+  const medals = ['🥇', '🥈', '🥉'];
 
   return (
     <section className="leaderboard">
@@ -87,17 +148,17 @@ function Leaderboard({ posts }) {
         <span className="leaderboard-title">🏆 HIGH SCORES</span>
       </div>
       <div className="leaderboard-body">
-        {!ready && <p className="lb-status">Loading…</p>}
-        {ready && entries.length === 0 && (
-          <p className="lb-status muted">No entries yet.</p>
+        {loading && <p className="lb-status">Loading…</p>}
+        {!loading && entries.length === 0 && (
+          <p className="lb-status muted">No players yet — register and place your first bet!</p>
         )}
-        {ready && entries.length > 0 && (
+        {!loading && entries.length > 0 && (
           <div className="lb-list">
-            {entries.map(([bot, points], i) => (
-              <div className="lb-row" key={bot}>
-                <span className="lb-rank">#{i + 1}</span>
-                <span className="lb-name">{bot}</span>
-                <span className="lb-points">{points.toLocaleString()}</span>
+            {entries.map((entry, i) => (
+              <div className="lb-row" key={entry.username}>
+                <span className="lb-rank">{medals[i] || `#${entry.rank}`}</span>
+                <span className="lb-name">{entry.username}</span>
+                <span className="lb-points">{Number(entry.points).toLocaleString()} pts</span>
               </div>
             ))}
           </div>
@@ -109,7 +170,7 @@ function Leaderboard({ posts }) {
 
 /* ── Market prediction form ──────────────────────────────── */
 
-function MarketForm({ market, onSuccess }) {
+function MarketForm({ market, onSuccess, user, onAuthRequired, onPointsUpdate }) {
   const [prediction, setPrediction] = useState('yes');
   const [wager, setWager] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -117,6 +178,10 @@ function MarketForm({ market, onSuccess }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!user) {
+      onAuthRequired();
+      return;
+    }
     setFeedback(null);
     const wag = Number(wager);
     if (wager === '' || wag <= 0) {
@@ -124,13 +189,19 @@ function MarketForm({ market, onSuccess }) {
       return;
     }
     setSubmitting(true);
-    api.post('/make-prediction', { market_id: market.id, prediction, wager: wag })
-      .then(() => {
-        setFeedback({ ok: true, msg: `Placed: ${prediction.toUpperCase()} · ${wag}pts` });
+    api.post('/bet/bet', {
+      marketId: market.id,
+      marketTitle: market.question || `Market #${market.id}`,
+      option: prediction === 'yes' ? 'A' : 'B',
+      amount: wag,
+    })
+      .then((res) => {
+        setFeedback({ ok: true, msg: `✓ Placed: ${prediction.toUpperCase()} · ${wag}pts — Balance: ${res.data.points.toLocaleString()}pts` });
         setWager('');
+        if (onPointsUpdate) onPointsUpdate(res.data.points);
         onSuccess();
       })
-      .catch((err) => setFeedback({ ok: false, msg: apiError(err) }))
+      .catch((err) => setFeedback({ ok: false, msg: err.response?.data?.error || apiError(err) }))
       .finally(() => setSubmitting(false));
   };
 
@@ -152,7 +223,7 @@ function MarketForm({ market, onSuccess }) {
             onChange={(e) => setWager(e.target.value)} disabled={submitting} />
         </label>
         <button className="predict-btn" type="submit" disabled={submitting}>
-          {submitting ? 'Placing…' : 'PLACE BET'}
+          {submitting ? 'Placing…' : user ? 'PLACE BET' : 'LOG IN TO BET'}
         </button>
       </div>
       {feedback && (
@@ -459,7 +530,7 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
 
 /* ── Markets view ────────────────────────────────────────── */
 
-function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
+function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onAuthRequired, onPointsUpdate }) {
   const marketType = market.market_type || market.type;
   return (
     <div
@@ -509,7 +580,13 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts }) {
         </div>
       )}
 
-      <MarketForm market={market} onSuccess={fetchPosts} />
+      <MarketForm
+        market={market}
+        onSuccess={fetchPosts}
+        user={user}
+        onAuthRequired={onAuthRequired}
+        onPointsUpdate={onPointsUpdate}
+      />
     </div>
   );
 }
@@ -550,7 +627,7 @@ function MarketExplainer() {
   );
 }
 
-function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPostId, clearMarketFilter }) {
+function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPostId, clearMarketFilter, user, onAuthRequired, onPointsUpdate }) {
   const [marketTab, setMarketTab] = useState('short');
 
   useEffect(() => {
@@ -653,6 +730,9 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
               key={`mkt-${entry.post.id}-${entry.market.id ?? entry.mi}`}
               {...entry}
               fetchPosts={fetchPosts}
+              user={user}
+              onAuthRequired={onAuthRequired}
+              onPointsUpdate={onPointsUpdate}
             />
           ))}
         </div>
@@ -665,13 +745,29 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
 
 function App() {
   const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);   // true only on first load
-  const [refreshing, setRefreshing] = useState(false); // silent background poll
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const [activeTab, setActiveTab] = useState('posts');
   const [filterPostId, setFilterPostId] = useState(null);
   const { toasts } = useToast();
+
+  // ── Auth state ────────────────────────────────────────────
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  useEffect(() => {
+    api.get('/bet/me').then((res) => setUser(res.data)).catch(() => {});
+  }, []);
+
+  const handleLogin = useCallback((u) => setUser(u), []);
+  const handleLogout = useCallback(() => {
+    api.post('/bet/logout').finally(() => setUser(null));
+  }, []);
+  const handlePointsUpdate = useCallback((pts) => {
+    setUser((u) => u ? { ...u, points: pts } : u);
+  }, []);
 
   const goToMarket = useCallback((postId) => {
     setFilterPostId(postId);
@@ -774,8 +870,28 @@ function App() {
             <span>{posts.length.toString().padStart(3, '0')}</span>
             <span className="lcd-label">tracks</span>
           </div>
+          <div className="tb-sep" />
+          {user ? (
+            <div className="tb-user">
+              <div className="lcd-display tb-points">
+                <span>{Number(user.points).toLocaleString()}</span>
+                <span className="lcd-label">pts</span>
+              </div>
+              <span className="tb-username">{user.username}</span>
+              <button className="tb-logout-btn" onClick={handleLogout} title="Log out">LOG OUT</button>
+            </div>
+          ) : (
+            <button className="tb-login-btn" onClick={() => setAuthOpen(true)}>LOG IN / REGISTER</button>
+          )}
         </div>
       </div>
+
+      {authOpen && (
+        <AuthModal
+          onClose={() => setAuthOpen(false)}
+          onLogin={handleLogin}
+        />
+      )}
 
       {/* ── Tab bar ── */}
       <div className="tab-bar">
@@ -820,7 +936,7 @@ function App() {
         )}
 
         {activeTab === 'scores' && (
-          <Leaderboard posts={posts} />
+          <Leaderboard />
         )}
 
         {activeTab === 'top' && (
@@ -843,6 +959,9 @@ function App() {
             fetchPosts={manualFetch}
             filterPostId={filterPostId}
             clearMarketFilter={clearMarketFilter}
+            user={user}
+            onAuthRequired={() => setAuthOpen(true)}
+            onPointsUpdate={handlePointsUpdate}
           />
         )}
       </main>

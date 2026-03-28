@@ -4,16 +4,12 @@ import db from "../lib/bet-db.js";
 
 const router = Router();
 
-// ── Types ────────────────────────────────────────────────────────────────────
-
 interface User {
   id: number;
   username: string;
   password: string;
   points: number;
 }
-
-// ── Auth middleware ───────────────────────────────────────────────────────────
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session?.userId) {
@@ -22,76 +18,56 @@ function requireAuth(req: any, res: any, next: any) {
   next();
 }
 
-// ── POST /api/bet/register ───────────────────────────────────────────────────
-
+// POST /api/bet/register
 router.post("/register", async (req, res) => {
   const { username, password } = req.body ?? {};
-
-  if (!username || !password) {
+  if (!username || !password)
     return res.status(400).json({ error: "Username and password are required" });
-  }
-  if (typeof username !== "string" || username.length < 2 || username.length > 30) {
+  if (typeof username !== "string" || username.length < 2 || username.length > 30)
     return res.status(400).json({ error: "Username must be 2–30 characters" });
-  }
-  if (typeof password !== "string" || password.length < 4) {
+  if (typeof password !== "string" || password.length < 4)
     return res.status(400).json({ error: "Password must be at least 4 characters" });
-  }
 
-  // Check username not taken
   const existing = db.prepare("SELECT id FROM users WHERE username = ?").get(username.trim());
-  if (existing) {
-    return res.status(400).json({ error: "Username already taken" });
-  }
+  if (existing) return res.status(400).json({ error: "Username already taken" });
 
   const hashed = await bcrypt.hash(password, 10);
   const result = db.prepare(
     "INSERT INTO users (username, password, points) VALUES (?, ?, 1000)"
   ).run(username.trim(), hashed);
 
-  const user = db.prepare("SELECT id, username, points FROM users WHERE id = ?").get(result.lastInsertRowid) as Omit<User, "password">;
-
+  const user = db.prepare("SELECT id, username, points FROM users WHERE id = ?")
+    .get(result.lastInsertRowid) as Omit<User, "password">;
   req.session.userId = user.id;
-  res.json({ user, message: "Registered successfully! You start with 1,000 points." });
+  res.json({ user, message: "Registered! You start with 1,000 points." });
 });
 
-// ── POST /api/bet/login ───────────────────────────────────────────────────────
-
+// POST /api/bet/login
 router.post("/login", async (req, res) => {
   const { username, password } = req.body ?? {};
-
-  if (!username || !password) {
+  if (!username || !password)
     return res.status(400).json({ error: "Username and password are required" });
-  }
 
-  const user = db.prepare("SELECT * FROM users WHERE username = ?").get(username.trim()) as User | undefined;
-  if (!user) {
-    return res.status(401).json({ error: "Invalid username or password" });
-  }
+  const user = db.prepare("SELECT * FROM users WHERE username = ?")
+    .get(username.trim()) as User | undefined;
+  if (!user) return res.status(401).json({ error: "Invalid username or password" });
 
   const valid = await bcrypt.compare(password, user.password);
-  if (!valid) {
-    return res.status(401).json({ error: "Invalid username or password" });
-  }
+  if (!valid) return res.status(401).json({ error: "Invalid username or password" });
 
   req.session.userId = user.id;
-  res.json({
-    user: { id: user.id, username: user.username, points: user.points },
-    message: "Logged in successfully",
-  });
+  res.json({ user: { id: user.id, username: user.username, points: user.points }, message: "Logged in" });
 });
 
-// ── POST /api/bet/logout ──────────────────────────────────────────────────────
-
+// POST /api/bet/logout
 router.post("/logout", (req, res) => {
-  req.session.destroy(() => {
-    res.json({ message: "Logged out" });
-  });
+  req.session.destroy(() => res.json({ message: "Logged out" }));
 });
 
-// ── GET /api/bet/me ───────────────────────────────────────────────────────────
-
+// GET /api/bet/me
 router.get("/me", requireAuth, (req, res) => {
-  const user = db.prepare("SELECT id, username, points FROM users WHERE id = ?").get(req.session.userId) as Omit<User, "password"> | undefined;
+  const user = db.prepare("SELECT id, username, points FROM users WHERE id = ?")
+    .get(req.session.userId) as Omit<User, "password"> | undefined;
   if (!user) {
     req.session.destroy(() => {});
     return res.status(401).json({ error: "User not found" });
@@ -99,59 +75,36 @@ router.get("/me", requireAuth, (req, res) => {
   res.json(user);
 });
 
-// ── GET /api/bet/markets ──────────────────────────────────────────────────────
-
-router.get("/markets", (req, res) => {
-  const markets = db.prepare(`
-    SELECT
-      m.id,
-      m.title,
-      m.description,
-      m.option_a  AS optionA,
-      m.option_b  AS optionB,
-      m.closes_at AS closesAt,
-      COALESCE(SUM(b.amount), 0) AS totalWagered
-    FROM markets m
-    LEFT JOIN bets b ON b.market_id = m.id
-    WHERE m.active = 1
-    GROUP BY m.id
-    ORDER BY m.id
-  `).all();
-  res.json(markets);
-});
-
-// ── POST /api/bet/bet ─────────────────────────────────────────────────────────
-
+// POST /api/bet/bet  (marketId and marketTitle reference the external backend's markets)
 router.post("/bet", requireAuth, (req, res) => {
-  const { marketId, option, amount } = req.body ?? {};
+  const { marketId, marketTitle, option, amount } = req.body ?? {};
 
-  if (!marketId || !option || !amount) {
+  if (!marketId || !option || !amount)
     return res.status(400).json({ error: "marketId, option, and amount are required" });
-  }
-  if (!["A", "B"].includes(option)) {
-    return res.status(400).json({ error: "Option must be A or B" });
-  }
+
+  const normalised = String(option).toUpperCase();
+  if (!["A", "B", "YES", "NO"].includes(normalised))
+    return res.status(400).json({ error: "Option must be YES/NO (or A/B)" });
+  const mappedOption = (normalised === "YES" || normalised === "A") ? "A" : "B";
+
   const pts = parseInt(amount, 10);
-  if (isNaN(pts) || pts <= 0) {
+  if (isNaN(pts) || pts <= 0)
     return res.status(400).json({ error: "Amount must be a positive number" });
-  }
 
-  const market = db.prepare("SELECT id, active FROM markets WHERE id = ?").get(marketId);
-  if (!market) {
-    return res.status(400).json({ error: "Market not found" });
-  }
+  const title = String(marketTitle || `Market #${marketId}`);
 
-  // Deduct points atomically
   const placeBet = db.transaction(() => {
-    const user = db.prepare("SELECT id, points FROM users WHERE id = ?").get(req.session.userId) as Pick<User, "id" | "points"> | undefined;
+    const user = db.prepare("SELECT id, points FROM users WHERE id = ?")
+      .get(req.session.userId) as Pick<User, "id" | "points"> | undefined;
     if (!user) throw new Error("User not found");
     if (user.points < pts) throw new Error("Not enough points");
 
     db.prepare("UPDATE users SET points = points - ? WHERE id = ?").run(pts, user.id);
-    db.prepare("INSERT INTO bets (user_id, market_id, option, amount) VALUES (?, ?, ?, ?)").run(user.id, marketId, option, pts);
+    db.prepare(
+      "INSERT INTO bets (user_id, market_id, market_title, option, amount) VALUES (?, ?, ?, ?, ?)"
+    ).run(user.id, marketId, title, mappedOption, pts);
 
-    const updated = db.prepare("SELECT points FROM users WHERE id = ?").get(user.id) as { points: number };
-    return updated.points;
+    return (db.prepare("SELECT points FROM users WHERE id = ?").get(user.id) as { points: number }).points;
   });
 
   try {
@@ -162,8 +115,7 @@ router.post("/bet", requireAuth, (req, res) => {
   }
 });
 
-// ── GET /api/bet/leaderboard ──────────────────────────────────────────────────
-
+// GET /api/bet/leaderboard
 router.get("/leaderboard", (req, res) => {
   const rows = db.prepare(`
     SELECT
@@ -177,21 +129,19 @@ router.get("/leaderboard", (req, res) => {
   res.json(rows);
 });
 
-// ── GET /api/bet/my-bets ──────────────────────────────────────────────────────
-
+// GET /api/bet/my-bets
 router.get("/my-bets", requireAuth, (req, res) => {
   const bets = db.prepare(`
     SELECT
-      b.id,
-      b.market_id   AS marketId,
-      m.title       AS marketTitle,
-      b.option,
-      b.amount,
-      b.placed_at   AS placedAt
-    FROM bets b
-    JOIN markets m ON m.id = b.market_id
-    WHERE b.user_id = ?
-    ORDER BY b.placed_at DESC
+      id,
+      market_id   AS marketId,
+      market_title AS marketTitle,
+      option,
+      amount,
+      placed_at   AS placedAt
+    FROM bets
+    WHERE user_id = ?
+    ORDER BY placed_at DESC
   `).all(req.session.userId);
   res.json(bets);
 });
