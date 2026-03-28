@@ -837,7 +837,7 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
   return (
     <>
       <div className="rack-header">
-        <span className="rack-title">7-Day Markets</span>
+        <span className="rack-title">Prediction Markets</span>
         <div className="rack-controls">
           <div className="lcd-display" style={{ fontSize: '16px' }}>
             <span>{totalMarkets.toString().padStart(3, '0')}</span>
@@ -1080,7 +1080,7 @@ function App() {
             className={`tab-btn tab-markets ${activeTab === 'markets' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('markets')}
           >
-            7-DAY MARKETS
+            PREDICTION MARKETS
           </button>
           <button
             className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
