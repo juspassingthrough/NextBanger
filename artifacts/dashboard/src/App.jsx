@@ -257,13 +257,47 @@ function Leaderboard() {
   );
 }
 
+/* ── Market helpers ──────────────────────────────────────── */
+
+const MARKET_ORDER = ['views', 'likes', 'comments'];
+
+function getMarketLabel(type) {
+  const t = (type || '').toLowerCase();
+  if (t === 'views')    return '👁 Views Market';
+  if (t === 'likes')    return '♥ Likes Market';
+  if (t === 'comments') return '💬 Comments Market';
+  return (type || 'Market').replace(/_/g, ' ');
+}
+
+function getMetricUnit(type) {
+  const t = (type || '').toLowerCase();
+  if (t === 'likes')    return 'likes';
+  if (t === 'comments') return 'comments';
+  return 'views';
+}
+
+function buildMarketQuestion(market) {
+  if (market.question) return market.question;
+  const t = (market.market_type || market.type || '').toLowerCase();
+  const unit = getMetricUnit(t);
+  const thresh = market.threshold != null
+    ? Number(market.threshold).toLocaleString()
+    : null;
+  if (thresh) return `Will this track reach ${thresh} ${unit} in 7 days?`;
+  return null;
+}
+
 /* ── Market prediction form ──────────────────────────────── */
 
-function MarketForm({ market, onSuccess, user, onAuthRequired, onPointsUpdate }) {
+function MarketForm({ market, post, onSuccess, user, onAuthRequired, onPointsUpdate }) {
   const [prediction, setPrediction] = useState('yes');
   const [wager, setWager] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState(null);
+
+  // Derive a stable market ID even when the upstream doesn't supply one
+  const marketId = market.id ?? (post ? `${post.id}-${(market.market_type || market.type || 'market').toLowerCase()}` : null);
+  const marketTitle = market.question || buildMarketQuestion(market) || `Market #${marketId}`;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -279,8 +313,8 @@ function MarketForm({ market, onSuccess, user, onAuthRequired, onPointsUpdate })
     }
     setSubmitting(true);
     api.post('/bet/bet', {
-      marketId: market.id,
-      marketTitle: market.question || `Market #${market.id}`,
+      marketId,
+      marketTitle,
       option: prediction === 'yes' ? 'A' : 'B',
       amount: wag,
     })
@@ -408,7 +442,7 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
       )}
 
       {!loading && !error && posts.length === 0 && (
-        <p className="status">No posts loaded.</p>
+        <p className="status">No fresh tracks yet. New bangers coming soon!</p>
       )}
 
       {!loading && !error && posts.length > 0 && (
@@ -605,23 +639,6 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
   );
 }
 
-/* ── Market helpers ──────────────────────────────────────── */
-
-function getMarketLabel(type) {
-  const t = (type || '').toLowerCase();
-  if (t === 'views')    return 'Views Market';
-  if (t === 'likes')    return 'Likes Market';
-  if (t === 'comments') return 'Comments Market';
-  return (type || 'Market').replace(/_/g, ' ');
-}
-
-function getMetricUnit(type) {
-  const t = (type || '').toLowerCase();
-  if (t === 'likes')    return 'likes';
-  if (t === 'comments') return 'comments';
-  return 'views';
-}
-
 function formatTimeLeft(resolvesAt) {
   if (!resolvesAt) return '7-Day Market';
   const ms = new Date(resolvesAt) - Date.now();
@@ -642,25 +659,50 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
   const typeLower = rawType.toLowerCase();
   const timeLeft  = formatTimeLeft(market.resolves_at);
   const resolved  = !!market.resolved;
+  const question  = buildMarketQuestion(market);
+  const multiplier = market.multiplier != null ? Number(market.multiplier) : null;
+  const result    = market.result;
+  const finalVal  = market.final_value != null ? Number(market.final_value) : null;
 
   return (
     <div className={`market-mini-card market-type-${typeLower}`}>
       <div className="mmc-type-badge">{label}</div>
 
-      {market.question && (
-        <div className="mmc-question">{market.question}</div>
+      {question && (
+        <div className="mmc-question">{question}</div>
       )}
 
       <div className="mmc-meta-row">
         {market.threshold != null && (
           <span className="mmc-threshold">
-            {Number(market.threshold).toLocaleString()} {unit} in 7 days
+            Target: {Number(market.threshold).toLocaleString()} {unit}
           </span>
         )}
         <span className={`mmc-time ${resolved ? 'mmc-resolved' : ''}`}>
-          {resolved ? '✓ Resolved' : timeLeft}
+          {resolved ? '✓ Settled' : timeLeft}
         </span>
       </div>
+
+      {multiplier != null && multiplier > 1 && !resolved && (
+        <div className="mmc-multiplier">
+          🔥 Up to {multiplier}× payout possible
+        </div>
+      )}
+
+      {resolved && (
+        <div className="mmc-result-row">
+          {result && (
+            <span className={`mmc-result-badge ${result === 'yes' ? 'mmc-result-yes' : 'mmc-result-no'}`}>
+              {result === 'yes' ? '✓ YES won' : '✗ NO won'}
+            </span>
+          )}
+          {finalVal != null && (
+            <span className="mmc-final-val">
+              Final: {finalVal.toLocaleString()} {unit}
+            </span>
+          )}
+        </div>
+      )}
 
       {preds.length > 0 && (
         <div className="market-predictions">
@@ -679,10 +721,11 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
       )}
 
       {resolved ? (
-        <p className="mmc-resolved-msg">Market settled — check your notifications for results.</p>
+        <p className="mmc-resolved-msg">Market settled — check notifications for your results.</p>
       ) : (
         <MarketForm
           market={market}
+          post={post}
           onSuccess={fetchPosts}
           user={user}
           onAuthRequired={onAuthRequired}
@@ -695,6 +738,13 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
 
 function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthRequired, onPointsUpdate }) {
   const ytId = getYouTubeId(post.youtube_url || post.url);
+  const sortedMarkets = [...markets].sort((a, b) => {
+    const ta = (a.market_type || a.type || '').toLowerCase();
+    const tb = (b.market_type || b.type || '').toLowerCase();
+    const ia = MARKET_ORDER.indexOf(ta);
+    const ib = MARKET_ORDER.indexOf(tb);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
   return (
     <div className={`track-group ${colorClass}`}>
       <div className="track-group-header">
@@ -710,7 +760,7 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
           </div>
         </div>
         <div className="track-group-badges">
-          {markets.map((m) => {
+          {sortedMarkets.map((m) => {
             const t = (m.market_type || m.type || '').toLowerCase();
             return (
               <span key={m.id ?? t} className={`tg-type-pill tg-pill-${t}`}>
@@ -730,7 +780,7 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
         )}
       </div>
       <div className="track-markets-grid">
-        {markets.map((market, mi) => {
+        {sortedMarkets.map((market, mi) => {
           const preds = Array.isArray(post.bot_predictions)
             ? post.bot_predictions.filter(
                 (p) => !p.market_id || Number(p.market_id) === Number(market.id)
@@ -738,7 +788,7 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
             : [];
           return (
             <MarketCard
-              key={`mkt-${post.id}-${market.id ?? mi}`}
+              key={`mkt-${post.id}-${market.id ?? (market.market_type || mi)}`}
               market={market}
               post={post}
               preds={preds}
@@ -889,7 +939,7 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
       )}
 
       {!loading && !error && trackGroups.length === 0 && (
-        <p className="status">No markets in this category.</p>
+        <p className="status">No fresh tracks yet. New bangers coming soon!</p>
       )}
 
       {!loading && !error && trackGroups.length > 0 && (
