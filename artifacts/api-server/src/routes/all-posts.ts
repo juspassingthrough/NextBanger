@@ -2,26 +2,51 @@ import { Router } from "express";
 import db from "../lib/bet-db.js";
 
 const router = Router();
-const EXTERNAL = "http://24.144.81.106:3000";
+const EXTERNAL = process.env.UPSTREAM_API_URL?.replace(/\/$/, "") || "http://24.144.81.106:3000";
 
 // Local market IDs are offset by 1,000,000 to avoid colliding with external IDs
 const LOCAL_MARKET_OFFSET = 1_000_000;
 
 const LOCAL_MARKET_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
+function parseTimestamp(val: any): number | null {
+  if (val == null) return null;
+  // Already a number — treat as Unix seconds if small, ms if large
+  if (typeof val === "number") {
+    return val < 1e10 ? val * 1000 : val;
+  }
+  const raw = String(val).trim();
+  if (!raw) return null;
+  // Try ISO / RFC strings first
+  let ms = Date.parse(raw);
+  if (!isNaN(ms)) return ms;
+  // SQLite datetime with no timezone — assume UTC
+  ms = Date.parse(raw + " UTC");
+  if (!isNaN(ms)) return ms;
+  // Pure numeric string
+  const n = Number(raw);
+  if (!isNaN(n)) return n < 1e10 ? n * 1000 : n;
+  return null;
+}
+
 function isMarketExpired(m: any): boolean {
+  const now = Date.now();
   // External market with an explicit resolve timestamp
-  if (m.resolves_at) {
-    const raw = String(m.resolves_at);
-    // SQLite datetime strings have no "T" — append UTC so JS parses correctly
-    const ts = raw.includes("T") ? raw : raw + " UTC";
-    return new Date(ts) < new Date();
+  if (m.resolves_at != null) {
+    const ts = parseTimestamp(m.resolves_at);
+    if (ts === null) {
+      console.warn("[all-posts] unparseable resolves_at:", m.resolves_at);
+      return false; // unknown → assume not expired
+    }
+    const expired = ts < now;
+    if (expired) console.log(`[all-posts] market expired: type=${m.market_type} resolves_at=${m.resolves_at} (${new Date(ts).toISOString()})`);
+    return expired;
   }
   // Local market — expires 7 days after creation
   if (m.local && m.created_at) {
-    const raw = String(m.created_at);
-    const ts = raw.includes("T") ? raw : raw + " UTC";
-    return Date.now() > new Date(ts).getTime() + LOCAL_MARKET_TTL_MS;
+    const ts = parseTimestamp(m.created_at);
+    if (ts === null) return false;
+    return now > ts + LOCAL_MARKET_TTL_MS;
   }
   return false;
 }
@@ -147,9 +172,46 @@ router.get("/all-posts", async (req, res) => {
       (post) => post.markets.length === 0 || !post.markets.some(isMarketExpired)
     );
 
+    console.log(`[all-posts] upstream=${raw.length} after-dedup=${data.length} after-expiry=${active.length}`);
+    if (data.length > 0 && active.length === 0) {
+      // All posts were filtered — log details to help debug
+      data.forEach((post) => {
+        const expired = post.markets.filter(isMarketExpired);
+        console.log(`[all-posts] FILTERED post id=${post.id} title="${post.title?.slice(0,40)}" markets=${post.markets.length} expired=${expired.length}`);
+        expired.forEach((m: any) => console.log(`  └─ type=${m.market_type} resolves_at=${m.resolves_at} resolved=${m.resolved}`));
+      });
+    }
+
     res.json(active);
   } catch (err: any) {
     res.status(502).json({ error: "Could not reach upstream API", detail: err?.message });
+  }
+});
+
+// Debug endpoint — shows raw upstream data without any filtering
+router.get("/debug/upstream-posts", async (req, res) => {
+  try {
+    const upstream = await fetch(`${EXTERNAL}/api/all-posts?t=${Date.now()}`);
+    if (!upstream.ok) {
+      res.status(upstream.status).json({ error: "Upstream failed", status: upstream.status, url: EXTERNAL });
+      return;
+    }
+    const raw: any[] = await upstream.json();
+    res.json({
+      upstream_url: EXTERNAL,
+      count: raw.length,
+      posts: raw.map((p) => ({
+        id: p.id,
+        title: p.title?.slice(0, 60),
+        markets_raw: p.markets,
+        markets_count: Array.isArray(p.markets) ? p.markets.length
+          : typeof p.markets === "string" ? "JSON string"
+          : typeof p.markets,
+        resolves_at_sample: Array.isArray(p.markets) && p.markets[0]?.resolves_at,
+      })),
+    });
+  } catch (err: any) {
+    res.status(502).json({ error: "Could not reach upstream", detail: err?.message, url: EXTERNAL });
   }
 });
 

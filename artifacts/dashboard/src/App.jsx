@@ -412,9 +412,18 @@ function BotActivityBar({ post }) {
 
 function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }) {
   const [expandedId, setExpandedId] = useState(null);
+  const [debugInfo, setDebugInfo] = useState(null);
 
   const toggleEmbed = (postId) =>
     setExpandedId((prev) => (prev === postId ? null : postId));
+
+  // Fetch debug info when no posts are present and loading is done
+  useEffect(() => {
+    if (loading || posts.length > 0) return;
+    api.get('/debug/upstream-posts')
+      .then((r) => setDebugInfo(r.data))
+      .catch((e) => setDebugInfo({ error: String(e?.message || e) }));
+  }, [loading, posts.length]);
 
   return (
     <>
@@ -444,7 +453,35 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
       )}
 
       {!loading && !error && posts.length === 0 && (
-        <p className="status">No fresh tracks yet. New bangers coming soon!</p>
+        <div>
+          <p className="status">No fresh tracks yet. New bangers coming soon!</p>
+          {debugInfo && (
+            <div style={{
+              margin: '12px auto', maxWidth: 600, background: '#1a1c1f',
+              border: '1px solid #333', borderRadius: 6, padding: '10px 14px',
+              fontSize: 12, color: '#aaa', fontFamily: 'monospace', textAlign: 'left',
+            }}>
+              <strong style={{ color: '#f0c040' }}>DEBUG — upstream status</strong>
+              <br />
+              {debugInfo.error
+                ? <span style={{ color: '#e83333' }}>Error: {debugInfo.error}</span>
+                : <>
+                    URL: <span style={{ color: '#1899cc' }}>{debugInfo.upstream_url}</span>
+                    &nbsp;·&nbsp; raw posts returned: <span style={{ color: debugInfo.count > 0 ? '#22aa44' : '#e83333' }}>{debugInfo.count}</span>
+                    {debugInfo.count > 0 && (
+                      <><br />
+                        ⚠ Posts received but filtered out (check server logs for expiry details)
+                        <br />
+                        First post: <em>{debugInfo.posts?.[0]?.title}</em>
+                        &nbsp;·&nbsp; markets: {debugInfo.posts?.[0]?.markets_count}
+                        &nbsp;·&nbsp; resolves_at: {String(debugInfo.posts?.[0]?.resolves_at_sample ?? 'none')}
+                      </>
+                    )}
+                  </>
+              }
+            </div>
+          )}
+        </div>
       )}
 
       {!loading && !error && posts.length > 0 && (
@@ -1017,7 +1054,16 @@ function App() {
     setError(null);
     api.get('/all-posts')
       .then((res) => {
-        setPosts(res.data);
+        const posts = res.data;
+        console.log('[CWL] /all-posts received:', posts.length, 'posts');
+        if (posts.length > 0) {
+          const p = posts[0];
+          console.log('[CWL] First post:', p.title, '| markets:', (p.markets||[]).length);
+          (p.markets||[]).forEach((m, i) =>
+            console.log(`[CWL]   market[${i}] type=${m.market_type||m.type} resolves_at=${m.resolves_at} resolved=${m.resolved}`)
+          );
+        }
+        setPosts(posts);
         setLastRefreshed(new Date());
         isFirstLoad.current = false;
         retryCount.current = 0;
