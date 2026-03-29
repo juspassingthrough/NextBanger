@@ -1749,18 +1749,26 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 22px;
-  background: #330000;
-  border: 1px solid #660000;
-  border-radius: 2px;
-  color: #ff4444;
-  font-size: 11px;
+  gap: 5px;
+  padding: 0 12px;
+  height: 28px;
+  background: #c00;
+  border: none;
+  border-radius: 3px;
+  color: #fff;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-decoration: none;
   flex-shrink: 0;
-  transition: background 0.1s;
+  white-space: nowrap;
+  transition: background 0.15s, transform 0.1s;
 }
-.tg-yt-link:hover { background: #550000; color: #ff6666; }
+.tg-yt-link:hover {
+  background: #e50000;
+  transform: translateY(-1px);
+}
 
 /* ── Market mini-cards grid ──────────────────────────────── */
 
