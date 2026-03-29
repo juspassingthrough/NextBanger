@@ -57,10 +57,10 @@ body {
 .header-inner {
   max-width: 900px;
   margin: 0 auto;
-  height: 48px;
+  height: 56px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   padding: 0 12px;
   gap: 12px;
 }
@@ -85,7 +85,7 @@ body {
 
 .header-title {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 17px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--text);
   letter-spacing: 0.5px;
@@ -439,19 +439,19 @@ body {
 .leaderboard-header {
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
-  padding: 7px 12px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
 }
 
 .leaderboard-title {
   font-family: 'Rajdhani', sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--orange);
+  color: var(--text);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 1.5px;
 }
 
 .leaderboard-body {
@@ -555,7 +555,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px;
+  position: relative;
+  padding: 8px 10px;
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-bottom: none;
@@ -563,18 +564,24 @@ body {
 }
 
 .rack-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   font-family: 'Rajdhani', sans-serif;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--text-dim);
+  letter-spacing: 1.5px;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .rack-controls {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 
 /* ── Post list ───────────────────────────────────────────── */
