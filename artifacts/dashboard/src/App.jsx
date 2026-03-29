@@ -843,6 +843,8 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
 
   return (
     <>
+      {!filteredPost && <MarketExplainer />}
+
       <div className="rack-header">
         <span className="rack-title">Prediction Markets</span>
         <div className="rack-controls">
@@ -855,8 +857,6 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
           </button>
         </div>
       </div>
-
-      {!filteredPost && <MarketExplainer />}
 
       {filteredPost && (
         <div className="market-filter-banner">
