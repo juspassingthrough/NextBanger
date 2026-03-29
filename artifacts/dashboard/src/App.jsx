@@ -1042,15 +1042,6 @@ function App() {
       <div className="toolbar">
         <div className="toolbar-inner">
           <span className={`tb-light ${refreshing ? 'syncing' : 'on'}`} title={refreshing ? 'Syncing…' : 'Connected'} />
-          <span className="tb-timestamp">
-            {lastRefreshed ? lastRefreshed.toLocaleTimeString() : '—'}
-          </span>
-          <div className="tb-sep" />
-          <div className="lcd-display">
-            <span>{posts.length.toString().padStart(3, '0')}</span>
-            <span className="lcd-label">tracks</span>
-          </div>
-          <div className="tb-sep" />
           {user ? (
             <div className="tb-user">
               <div className="lcd-display tb-points">
