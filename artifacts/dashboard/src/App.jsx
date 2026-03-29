@@ -795,9 +795,16 @@ function MarketExplainer() {
                 {' '}Will this track hit its comment count target within 7 days?
               </li>
             </ul>
-            <p className="market-modal-body" style={{ marginTop: '10px', opacity: 0.7 }}>
-              Winners get 2× their stake back. Markets settle automatically after 7 days.
-            </p>
+            <ul className="market-modal-list" style={{ marginTop: '10px' }}>
+              <li>
+                <span className="market-explainer-accent short">Normal payout</span>
+                {' '}Winners get 2× their stake back.
+              </li>
+              <li>
+                <span className="market-explainer-accent short">Blow-up multiplier</span>
+                {' '}If a track massively exceeds its views target (e.g. 5×+ the goal), winners on the YES side get a higher multiplier.
+              </li>
+            </ul>
           </div>
         </div>
       )}
