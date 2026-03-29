@@ -384,7 +384,7 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
     <>
       <div className="posts-tagline">
         <span className="posts-tagline-title">Compete to find the next underground hit.</span>
-        <span className="posts-tagline-sub">Discover and bet on fresh YouTube songs future Views, Likes, and Comments.</span>
+        <span className="posts-tagline-sub">Bet on fresh songs number of future Views, Likes, and Comments.</span>
       </div>
 
       <div className="rack-header">
