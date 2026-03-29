@@ -167,20 +167,13 @@ router.get("/all-posts", async (req, res) => {
       }
     }
 
-    // Hide posts whose markets have expired
-    const active = data.filter(
-      (post) => post.markets.length === 0 || !post.markets.some(isMarketExpired)
-    );
+    // EXPIRY FILTER DISABLED FOR DEBUGGING — re-enable once resolves_at dates are confirmed correct
+    // const active = data.filter(
+    //   (post) => post.markets.length === 0 || !post.markets.some(isMarketExpired)
+    // );
+    const active = data;
 
-    console.log(`[all-posts] upstream=${raw.length} after-dedup=${data.length} after-expiry=${active.length}`);
-    if (data.length > 0 && active.length === 0) {
-      // All posts were filtered — log details to help debug
-      data.forEach((post) => {
-        const expired = post.markets.filter(isMarketExpired);
-        console.log(`[all-posts] FILTERED post id=${post.id} title="${post.title?.slice(0,40)}" markets=${post.markets.length} expired=${expired.length}`);
-        expired.forEach((m: any) => console.log(`  └─ type=${m.market_type} resolves_at=${m.resolves_at} resolved=${m.resolved}`));
-      });
-    }
+    console.log(`[all-posts] upstream=${raw.length} after-dedup=${data.length} (expiry filter OFF)`);
 
     res.json(active);
   } catch (err: any) {
