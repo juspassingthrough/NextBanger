@@ -662,13 +662,17 @@ body {
   font-family: 'Rajdhani', sans-serif;
 }
 
-.post-title a {
+.post-title-link {
   color: var(--text);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: rgba(255,255,255,0.25);
+  text-underline-offset: 3px;
+  transition: color 0.15s, text-decoration-color 0.15s;
 }
 
-.post-title a:hover {
-  color: var(--orange);
+.post-title-link:hover {
+  color: #f0c040;
+  text-decoration-color: #f0c040;
 }
 
 .post-meta {

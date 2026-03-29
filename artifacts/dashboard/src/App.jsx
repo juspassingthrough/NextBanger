@@ -497,7 +497,9 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
                 <div className="channel-strip">
                   <div className="channel-color-btn" />
                   <div className="channel-main">
-                    <div className="post-title">{post.title || '(Untitled)'}</div>
+                    <div className="post-title">
+                      <a href={post.youtube_url || post.url || '#'} target="_blank" rel="noopener noreferrer" className="post-title-link">{post.title || '(Untitled)'}</a>
+                    </div>
                     <div className="post-meta">
                       {post.id && <span className="post-id">#{post.id}</span>}
                       <span>{post.bot_name || post.artist || 'Unknown'}</span>
@@ -613,7 +615,9 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
                   <div className="top-rank">#{i + 1}</div>
 
                   <div className="channel-main">
-                    <div className="post-title">{post.title || '(Untitled)'}</div>
+                    <div className="post-title">
+                      <a href={post.youtube_url || post.url || '#'} target="_blank" rel="noopener noreferrer" className="post-title-link">{post.title || '(Untitled)'}</a>
+                    </div>
                     <div className="post-meta">
                       {post.id && <span className="post-id">#{post.id}</span>}
                       <span>{post.bot_name || post.artist || 'Unknown'}</span>
@@ -791,7 +795,9 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
       <div className="track-group-header">
         <div className="channel-color-btn" />
         <div className="track-group-info">
-          <div className="post-title">{post.title || '(Untitled)'}</div>
+          <div className="post-title">
+            <a href={post.youtube_url || post.url || '#'} target="_blank" rel="noopener noreferrer" className="post-title-link">{post.title || '(Untitled)'}</a>
+          </div>
           <div className="post-meta">
             {post.id && <span className="post-id">#{post.id}</span>}
             <span>{post.bot_name || post.artist || 'Unknown'}</span>
