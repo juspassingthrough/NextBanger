@@ -553,10 +553,9 @@ body {
 }
 
 .rack-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  position: relative;
   padding: 8px 10px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -565,9 +564,7 @@ body {
 }
 
 .rack-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  grid-column: 2;
   font-family: 'Rajdhani', sans-serif;
   font-size: 14px;
   font-weight: 700;
@@ -575,14 +572,15 @@ body {
   letter-spacing: 1.5px;
   color: var(--text);
   white-space: nowrap;
-  pointer-events: none;
+  text-align: center;
 }
 
 .rack-controls {
+  grid-column: 3;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
 }
 
 /* ── Post list ───────────────────────────────────────────── */
