@@ -394,9 +394,6 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
             <span>{posts.length.toString().padStart(3, '0')}</span>
             <span className="lcd-label">tracks</span>
           </div>
-          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
-            {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
-          </button>
         </div>
       </div>
 
@@ -510,9 +507,6 @@ function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMark
             <span>{sorted.length.toString().padStart(3, '0')}</span>
             <span className="lcd-label">tracks</span>
           </div>
-          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
-            {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
-          </button>
         </div>
       </div>
 
@@ -852,9 +846,6 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
             <span>{totalMarkets.toString().padStart(3, '0')}</span>
             <span className="lcd-label">markets</span>
           </div>
-          <button className="refresh-now-btn" onClick={fetchPosts} disabled={loading || refreshing}>
-            {refreshing ? '↻ Syncing…' : '▶ REFRESH'}
-          </button>
         </div>
       </div>
 
