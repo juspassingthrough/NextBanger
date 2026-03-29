@@ -1,18 +1,19 @@
 import express, { type Express } from "express";
 import cors from "cors";
 import session from "express-session";
-import SessionFileStore from "session-file-store";
+import ConnectPgSimple from "connect-pg-simple";
 import pinoHttp from "pino-http";
 import { createProxyMiddleware } from "http-proxy-middleware";
-import path from "path";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import pool from "./lib/bet-db.js";
 
-const FileStore = SessionFileStore(session);
+const PgStore = ConnectPgSimple(session);
 
 const EXTERNAL_API = "http://24.144.81.106:3000";
 
 const app: Express = express();
+app.set("trust proxy", 1);
 
 app.use(
   pinoHttp({
@@ -38,25 +39,20 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Session middleware — persisted to disk so logins survive server restarts
-const cwd = process.cwd();
-const SESSION_DIR = path.basename(cwd) === "api-server"
-  ? path.resolve(cwd, ".sessions")
-  : path.resolve(cwd, "artifacts/api-server/.sessions");
 app.use(
   session({
-    store: new FileStore({
-      path: SESSION_DIR,
-      ttl: 7 * 24 * 3600,   // 7 days in seconds
-      retries: 0,
-      logFn: () => {},       // silence verbose file-store logs
+    store: new PgStore({
+      pool,
+      tableName: "session",
+      createTableIfMissing: true,
     }),
-    secret: process.env.SESSION_SECRET ?? "cowabungalink-bet-secret-changeme",
+    secret: process.env.SESSION_SECRET ?? "cwl-bet-secret-please-set-env",
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: false,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     },
   }),
@@ -65,8 +61,7 @@ app.use(
 // Local routes (e.g. GET /api/healthz, POST /api/bet/*)
 app.use("/api", router);
 
-// Catch-all: forward unmatched /api/* requests to the external server.
-// Mounted at app root so the full path (including /api) is preserved.
+// Catch-all: forward unmatched /api/* requests to the external server
 app.use(
   createProxyMiddleware({
     target: EXTERNAL_API,

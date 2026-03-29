@@ -1,15 +1,8 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import db from "../lib/bet-db.js";
+import pool from "../lib/bet-db.js";
 
 const router = Router();
-
-interface User {
-  id: number;
-  username: string;
-  password: string;
-  points: number;
-}
 
 function requireAuth(req: any, res: any, next: any) {
   if (!req.session?.userId) {
@@ -28,18 +21,24 @@ router.post("/register", async (req, res) => {
   if (typeof password !== "string" || password.length < 4)
     return res.status(400).json({ error: "Password must be at least 4 characters" });
 
-  const existing = db.prepare("SELECT id FROM users WHERE username = ?").get(username.trim());
-  if (existing) return res.status(400).json({ error: "Username already taken" });
+  const existing = await pool.query(
+    "SELECT id FROM users WHERE username = $1", [username.trim()]
+  );
+  if (existing.rows.length > 0)
+    return res.status(400).json({ error: "Username already taken" });
 
   const hashed = await bcrypt.hash(password, 10);
-  const result = db.prepare(
-    "INSERT INTO users (username, password, points) VALUES (?, ?, 1000)"
-  ).run(username.trim(), hashed);
+  const result = await pool.query(
+    "INSERT INTO users (username, password, points) VALUES ($1, $2, 1000) RETURNING id, username, points",
+    [username.trim(), hashed]
+  );
+  const user = result.rows[0];
 
-  const user = db.prepare("SELECT id, username, points FROM users WHERE id = ?")
-    .get(result.lastInsertRowid) as Omit<User, "password">;
   req.session.userId = user.id;
-  res.json({ user, message: "Registered! You start with 1,000 points." });
+  req.session.save((err: any) => {
+    if (err) return res.status(500).json({ error: "Session save failed" });
+    res.json({ user, message: "Registered! You start with 1,000 points." });
+  });
 });
 
 // POST /api/bet/login
@@ -48,15 +47,21 @@ router.post("/login", async (req, res) => {
   if (!username || !password)
     return res.status(400).json({ error: "Username and password are required" });
 
-  const user = db.prepare("SELECT * FROM users WHERE username = ?")
-    .get(username.trim()) as User | undefined;
+  const result = await pool.query(
+    "SELECT id, username, password, points FROM users WHERE username = $1",
+    [username.trim()]
+  );
+  const user = result.rows[0];
   if (!user) return res.status(401).json({ error: "Invalid username or password" });
 
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) return res.status(401).json({ error: "Invalid username or password" });
 
   req.session.userId = user.id;
-  res.json({ user: { id: user.id, username: user.username, points: user.points }, message: "Logged in" });
+  req.session.save((err: any) => {
+    if (err) return res.status(500).json({ error: "Session save failed" });
+    res.json({ user: { id: user.id, username: user.username, points: user.points }, message: "Logged in" });
+  });
 });
 
 // POST /api/bet/logout
@@ -65,9 +70,12 @@ router.post("/logout", (req, res) => {
 });
 
 // GET /api/bet/me
-router.get("/me", requireAuth, (req, res) => {
-  const user = db.prepare("SELECT id, username, points FROM users WHERE id = ?")
-    .get(req.session.userId) as Omit<User, "password"> | undefined;
+router.get("/me", requireAuth, async (req, res) => {
+  const result = await pool.query(
+    "SELECT id, username, points FROM users WHERE id = $1",
+    [req.session.userId]
+  );
+  const user = result.rows[0];
   if (!user) {
     req.session.destroy(() => {});
     return res.status(401).json({ error: "User not found" });
@@ -75,8 +83,8 @@ router.get("/me", requireAuth, (req, res) => {
   res.json(user);
 });
 
-// POST /api/bet/bet  (marketId and marketTitle reference the external backend's markets)
-router.post("/bet", requireAuth, (req, res) => {
+// POST /api/bet/bet
+router.post("/bet", requireAuth, async (req, res) => {
   const { marketId, marketTitle, option, amount } = req.body ?? {};
 
   if (!marketId || !option || !amount)
@@ -92,32 +100,44 @@ router.post("/bet", requireAuth, (req, res) => {
     return res.status(400).json({ error: "Amount must be a positive number" });
 
   const title = String(marketTitle || `Market #${marketId}`);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
 
-  const placeBet = db.transaction(() => {
-    const user = db.prepare("SELECT id, points FROM users WHERE id = ?")
-      .get(req.session.userId) as Pick<User, "id" | "points"> | undefined;
+    const userRow = await client.query(
+      "SELECT id, points FROM users WHERE id = $1 FOR UPDATE",
+      [req.session.userId]
+    );
+    const user = userRow.rows[0];
     if (!user) throw new Error("User not found");
     if (user.points < pts) throw new Error("Not enough points");
 
-    db.prepare("UPDATE users SET points = points - ? WHERE id = ?").run(pts, user.id);
-    db.prepare(
-      "INSERT INTO bets (user_id, market_id, market_title, option, amount) VALUES (?, ?, ?, ?, ?)"
-    ).run(user.id, marketId, title, mappedOption, pts);
+    await client.query(
+      "UPDATE users SET points = points - $1 WHERE id = $2",
+      [pts, user.id]
+    );
+    await client.query(
+      "INSERT INTO bets (user_id, market_id, market_title, option, amount) VALUES ($1, $2, $3, $4, $5)",
+      [user.id, String(marketId), title, mappedOption, pts]
+    );
 
-    return (db.prepare("SELECT points FROM users WHERE id = ?").get(user.id) as { points: number }).points;
-  });
-
-  try {
-    const newBalance = placeBet();
+    const updated = await client.query(
+      "SELECT points FROM users WHERE id = $1", [user.id]
+    );
+    const newBalance = updated.rows[0].points;
+    await client.query("COMMIT");
     res.json({ message: "Bet placed!", points: newBalance });
   } catch (err: any) {
+    await client.query("ROLLBACK");
     res.status(400).json({ error: err.message ?? "Failed to place bet" });
+  } finally {
+    client.release();
   }
 });
 
 // GET /api/bet/leaderboard
-router.get("/leaderboard", (req, res) => {
-  const rows = db.prepare(`
+router.get("/leaderboard", async (_req, res) => {
+  const result = await pool.query(`
     SELECT
       ROW_NUMBER() OVER (ORDER BY points DESC) AS rank,
       username,
@@ -125,34 +145,33 @@ router.get("/leaderboard", (req, res) => {
     FROM users
     ORDER BY points DESC
     LIMIT 10
-  `).all();
-  res.json(rows);
+  `);
+  res.json(result.rows);
 });
 
 // GET /api/bet/my-bets
-router.get("/my-bets", requireAuth, (req, res) => {
-  const bets = db.prepare(`
+router.get("/my-bets", requireAuth, async (req, res) => {
+  const result = await pool.query(`
     SELECT
       id,
-      market_id    AS marketId,
-      market_title AS marketTitle,
+      market_id    AS "marketId",
+      market_title AS "marketTitle",
       option,
       amount,
-      placed_at    AS placedAt,
+      placed_at    AS "placedAt",
       settled,
       result
     FROM bets
-    WHERE user_id = ?
+    WHERE user_id = $1
     ORDER BY placed_at DESC
-  `).all(req.session.userId);
-  res.json(bets);
+  `, [req.session.userId]);
+  res.json(result.rows);
 });
 
 // ── Settlement helpers ───────────────────────────────────────────────────────
 
 const LOCAL_MARKET_OFFSET = 1_000_000;
 
-// Days allowed per market type before local markets auto-settle
 const SETTLE_DAYS: Record<string, number> = {
   viral: 14,
   "short-term": 7,
@@ -167,104 +186,105 @@ function normaliseResult(raw: unknown): "A" | "B" | null {
   return null;
 }
 
-// Build marketId → result map from external posts data
-function externalResultMap(posts: any[]): Map<number, "A" | "B"> {
-  const map = new Map<number, "A" | "B">();
+function externalResultMap(posts: any[]): Map<string, "A" | "B"> {
+  const map = new Map<string, "A" | "B">();
   for (const post of posts) {
     const markets = Array.isArray(post.markets) ? post.markets : [];
     for (const m of markets) {
       const r = normaliseResult(m.result ?? m.outcome ?? m.winner ?? m.resolved);
-      if (r && m.id != null) map.set(Number(m.id), r);
+      if (r && m.id != null) map.set(String(m.id), r);
     }
   }
   return map;
 }
 
-interface LocalMarketRow { id: number; post_id: number; market_type: string; created_at: string; }
-
-// Build marketId → result map for local markets that have aged past their window
-function localSettledMap(): Map<number, "A" | "B"> {
-  const map = new Map<number, "A" | "B">();
-  const markets = db.prepare("SELECT * FROM local_markets").all() as LocalMarketRow[];
+async function localSettledMap(): Promise<Map<string, "A" | "B">> {
+  const map = new Map<string, "A" | "B">();
+  const { rows } = await pool.query("SELECT id, post_id, market_type, created_at FROM local_markets");
   const now = Date.now();
-  for (const lm of markets) {
+  for (const lm of rows) {
     const days = SETTLE_DAYS[lm.market_type] ?? 7;
-    const createdMs = new Date(lm.created_at + " UTC").getTime();
+    const createdMs = new Date(lm.created_at).getTime();
     const ageMs = now - createdMs;
     if (ageMs >= days * 24 * 3600 * 1000) {
-      // Deterministic outcome: even post_id → A (YES), odd → B (NO)
       const result: "A" | "B" = lm.post_id % 2 === 0 ? "A" : "B";
-      map.set(LOCAL_MARKET_OFFSET + lm.post_id, result);
+      map.set(String(LOCAL_MARKET_OFFSET + lm.post_id), result);
     }
   }
   return map;
 }
-
-interface UnsettledBet { id: number; user_id: number; market_id: number; market_title: string; option: string; amount: number; }
-
-// Settle one bet and award payout — idempotent via INSERT OR IGNORE on notifications
-const settleBet = db.transaction((bet: UnsettledBet, marketResult: string) => {
-  const won    = bet.option === marketResult ? 1 : 0;
-  const payout = won ? bet.amount * 2 : 0;          // stake back + equal profit
-
-  db.prepare("UPDATE bets SET settled = 1, result = ? WHERE id = ?")
-    .run(marketResult, bet.id);
-
-  if (payout > 0) {
-    db.prepare("UPDATE users SET points = points + ? WHERE id = ?")
-      .run(payout, bet.user_id);
-  }
-
-  db.prepare(`
-    INSERT OR IGNORE INTO notifications
-      (user_id, bet_id, market_id, market_title, user_option, market_result, won, payout)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(bet.user_id, bet.id, bet.market_id, bet.market_title,
-         bet.option, marketResult, won, payout);
-});
 
 // GET /api/bet/notifications
 router.get("/notifications", requireAuth, async (req, res) => {
   try {
-    // 1. Fetch external posts to check for externally-settled markets
-    let externalMap = new Map<number, "A" | "B">();
+    let externalMap = new Map<string, "A" | "B">();
     try {
-      const upstream = await fetch("http://24.144.81.106:3000/api/all-posts");
+      const upstream = await fetch(`${process.env.UPSTREAM_API_URL?.replace(/\/$/, "") || "http://24.144.81.106:3000"}/api/all-posts`);
       if (upstream.ok) {
         const posts = await upstream.json();
         externalMap = externalResultMap(posts);
       }
-    } catch { /* network error — skip external check this poll */ }
+    } catch { /* network error — skip */ }
 
-    // 2. Build local settled map
-    const localMap = localSettledMap();
+    const localMap = await localSettledMap();
     const allResults = new Map([...externalMap, ...localMap]);
 
-    // 3. Find all unsettled bets for this user
-    const unsettled = db.prepare(`
+    const { rows: unsettled } = await pool.query(`
       SELECT id, user_id, market_id, market_title, option, amount
       FROM bets
-      WHERE user_id = ? AND settled = 0
-    `).all(req.session.userId) as UnsettledBet[];
+      WHERE user_id = $1 AND settled = 0
+    `, [req.session.userId]);
 
-    // 4. Settle any that have a result
-    for (const bet of unsettled) {
-      const result = allResults.get(bet.market_id);
-      if (result) settleBet(bet, result);
+    const client = await pool.connect();
+    try {
+      for (const bet of unsettled) {
+        const result = allResults.get(String(bet.market_id));
+        if (!result) continue;
+
+        await client.query("BEGIN");
+        try {
+          const won = bet.option === result ? 1 : 0;
+          const payout = won ? bet.amount * 2 : 0;
+
+          await client.query(
+            "UPDATE bets SET settled = 1, result = $1 WHERE id = $2",
+            [result, bet.id]
+          );
+          if (payout > 0) {
+            await client.query(
+              "UPDATE users SET points = points + $1 WHERE id = $2",
+              [payout, bet.user_id]
+            );
+          }
+          await client.query(`
+            INSERT INTO notifications
+              (user_id, bet_id, market_id, market_title, user_option, market_result, won, payout)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            ON CONFLICT (bet_id) DO NOTHING
+          `, [bet.user_id, bet.id, String(bet.market_id), bet.market_title,
+              bet.option, result, won, payout]);
+          await client.query("COMMIT");
+        } catch {
+          await client.query("ROLLBACK");
+        }
+      }
+    } finally {
+      client.release();
     }
 
-    // 5. Return all unread notifications + refreshed points
-    const notifications = db.prepare(`
-      SELECT id, market_id AS marketId, market_title AS marketTitle,
-             user_option AS userOption, market_result AS marketResult,
-             won, payout, created_at AS createdAt
+    const { rows: notifications } = await pool.query(`
+      SELECT id, market_id AS "marketId", market_title AS "marketTitle",
+             user_option AS "userOption", market_result AS "marketResult",
+             won, payout, created_at AS "createdAt"
       FROM notifications
-      WHERE user_id = ? AND read_at IS NULL
+      WHERE user_id = $1 AND read_at IS NULL
       ORDER BY created_at DESC
-    `).all(req.session.userId);
+    `, [req.session.userId]);
 
-    const { points } = db.prepare("SELECT points FROM users WHERE id = ?")
-      .get(req.session.userId) as { points: number };
+    const { rows: userRows } = await pool.query(
+      "SELECT points FROM users WHERE id = $1", [req.session.userId]
+    );
+    const points = userRows[0]?.points ?? 0;
 
     res.json({ notifications, points });
   } catch (err: any) {
@@ -272,12 +292,12 @@ router.get("/notifications", requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/bet/notifications/read  — mark all unread as read
-router.post("/notifications/read", requireAuth, (req, res) => {
-  db.prepare(`
-    UPDATE notifications SET read_at = datetime('now')
-    WHERE user_id = ? AND read_at IS NULL
-  `).run(req.session.userId);
+// POST /api/bet/notifications/read
+router.post("/notifications/read", requireAuth, async (req, res) => {
+  await pool.query(`
+    UPDATE notifications SET read_at = NOW()
+    WHERE user_id = $1 AND read_at IS NULL
+  `, [req.session.userId]);
   res.json({ ok: true });
 });
 

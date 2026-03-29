@@ -1,5 +1,5 @@
 import { Router } from "express";
-import db from "../lib/bet-db.js";
+import pool from "../lib/bet-db.js";
 
 const router = Router();
 const EXTERNAL = process.env.UPSTREAM_API_URL?.replace(/\/$/, "") || "http://24.144.81.106:3000";
@@ -97,12 +97,12 @@ function marketParamsFromScore(score: number | null): { threshold: number; marke
   return         { threshold: 5_000,   market_type: "long-term" };
 }
 
-// Return or lazily create a local market for a post
-const getOrCreateLocalMarket = db.transaction((post: any) => {
-  const existing = db.prepare(
-    "SELECT * FROM local_markets WHERE post_id = ?"
-  ).get(post.id) as any;
-  if (existing) return existing;
+// Return or lazily create a local market for a post (async, PostgreSQL)
+async function getOrCreateLocalMarket(post: any): Promise<any> {
+  const existing = await pool.query(
+    "SELECT * FROM local_markets WHERE post_id = $1", [post.id]
+  );
+  if (existing.rows.length > 0) return existing.rows[0];
 
   const title = (post.title || "this track").slice(0, 70).trim();
   const { threshold, market_type } = marketParamsFromScore(post.judged_score);
@@ -115,12 +115,17 @@ const getOrCreateLocalMarket = db.transaction((post: any) => {
   const dayLabel = market_type === "viral" ? "14 days" : market_type === "short-term" ? "7 days" : "30 days";
   const question = `Will "${title}" reach ${thresholdStr} views in ${dayLabel}?`;
 
-  const info = db.prepare(
-    "INSERT OR IGNORE INTO local_markets (post_id, question, market_type, threshold) VALUES (?, ?, ?, ?)"
-  ).run(post.id, question, market_type, threshold);
+  await pool.query(
+    `INSERT INTO local_markets (post_id, question, market_type, threshold)
+     VALUES ($1, $2, $3, $4) ON CONFLICT (post_id) DO NOTHING`,
+    [post.id, question, market_type, threshold]
+  );
 
-  return db.prepare("SELECT * FROM local_markets WHERE post_id = ?").get(post.id) as any;
-});
+  const final = await pool.query(
+    "SELECT * FROM local_markets WHERE post_id = $1", [post.id]
+  );
+  return final.rows[0] ?? null;
+}
 
 router.get("/all-posts", async (req, res) => {
   const t = Date.now();
