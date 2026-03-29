@@ -904,10 +904,10 @@ function MarketExplainer() {
 }
 
 function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPostId, clearMarketFilter, user, onAuthRequired, onPointsUpdate }) {
-  const [typeTab, setTypeTab] = useState('all');
+  const [typeTab, setTypeTab] = useState('views');
 
   useEffect(() => {
-    if (filterPostId != null) setTypeTab('all');
+    if (filterPostId != null) setTypeTab('views');
   }, [filterPostId]);
 
   // Build track groups filtered by post and market type
@@ -916,9 +916,7 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
     posts.forEach((post, pi) => {
       if (!Array.isArray(post.markets) || post.markets.length === 0) return;
       if (filterPostId != null && post.id !== filterPostId) return;
-      const filtered = typeTab === 'all'
-        ? post.markets
-        : post.markets.filter(m => (m.market_type || m.type || '').toLowerCase() === typeTab);
+      const filtered = post.markets.filter(m => (m.market_type || m.type || '').toLowerCase() === typeTab);
       if (filtered.length === 0) return;
       groups.push({
         post,
@@ -960,7 +958,6 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
       {/* ── Market type tabs ── */}
       <div className="market-subtab-bar">
         {[
-          { id: 'all',      label: 'ALL MARKETS' },
           { id: 'views',    label: '👁 VIEWS' },
           { id: 'likes',    label: '♥ LIKES' },
           { id: 'comments', label: '💬 COMMENTS' },
