@@ -7,6 +7,25 @@ const EXTERNAL = "http://24.144.81.106:3000";
 // Local market IDs are offset by 1,000,000 to avoid colliding with external IDs
 const LOCAL_MARKET_OFFSET = 1_000_000;
 
+const LOCAL_MARKET_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+function isMarketExpired(m: any): boolean {
+  // External market with an explicit resolve timestamp
+  if (m.resolves_at) {
+    const raw = String(m.resolves_at);
+    // SQLite datetime strings have no "T" — append UTC so JS parses correctly
+    const ts = raw.includes("T") ? raw : raw + " UTC";
+    return new Date(ts) < new Date();
+  }
+  // Local market — expires 7 days after creation
+  if (m.local && m.created_at) {
+    const raw = String(m.created_at);
+    const ts = raw.includes("T") ? raw : raw + " UTC";
+    return Date.now() > new Date(ts).getTime() + LOCAL_MARKET_TTL_MS;
+  }
+  return false;
+}
+
 function parseJsonField(value: unknown): any[] {
   if (Array.isArray(value)) return value;
   if (typeof value === "string" && value.trim().startsWith("[")) {
@@ -123,7 +142,12 @@ router.get("/all-posts", async (req, res) => {
       }
     }
 
-    res.json(data);
+    // Hide posts whose markets have expired
+    const active = data.filter(
+      (post) => post.markets.length === 0 || !post.markets.some(isMarketExpired)
+    );
+
+    res.json(active);
   } catch (err: any) {
     res.status(502).json({ error: "Could not reach upstream API", detail: err?.message });
   }
