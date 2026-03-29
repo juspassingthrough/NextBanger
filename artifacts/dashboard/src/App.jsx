@@ -277,7 +277,9 @@ function getMetricUnit(type) {
 }
 
 function buildMarketQuestion(market) {
-  if (market.question) return market.question;
+  // Always prefer the backend's question — only fall back if truly absent/empty
+  const q = typeof market.question === 'string' ? market.question.trim() : '';
+  if (q) return q;
   const t = (market.market_type || market.type || '').toLowerCase();
   const unit = getMetricUnit(t);
   const thresh = market.threshold != null
@@ -660,7 +662,9 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
   const timeLeft  = formatTimeLeft(market.resolves_at);
   const resolved  = !!market.resolved;
   const question  = buildMarketQuestion(market);
-  const multiplier = market.multiplier != null ? Number(market.multiplier) : null;
+  // Multiplier may arrive as a number or a string like "3" or "3x"
+  const rawMult   = market.multiplier;
+  const multiplier = rawMult != null ? parseFloat(String(rawMult).replace(/[^\d.]/g, '')) : null;
   const result    = market.result;
   const finalVal  = market.final_value != null ? Number(market.final_value) : null;
 
@@ -683,9 +687,9 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
         </span>
       </div>
 
-      {multiplier != null && multiplier > 1 && !resolved && (
+      {multiplier != null && !isNaN(multiplier) && multiplier > 1 && !resolved && (
         <div className="mmc-multiplier">
-          🔥 Up to {multiplier}× payout possible
+          🔥 {multiplier % 1 === 0 ? multiplier : multiplier.toFixed(1)}× payout multiplier
         </div>
       )}
 
