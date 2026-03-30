@@ -820,11 +820,8 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
 
       {filteredPost && (
         <div className="market-filter-banner">
-          <span className="market-filter-label">
-            Showing markets for: <strong>{filteredPost.title || `#${filteredPost.id}`}</strong>
-          </span>
           <button className="market-filter-clear" onClick={clearMarketFilter}>
-            ✕ All Tracks
+            See All Tracks
           </button>
         </div>
       )}

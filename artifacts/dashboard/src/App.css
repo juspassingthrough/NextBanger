@@ -917,14 +917,9 @@ body {
 .market-filter-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: #0d1e26;
-  border: 1px solid #1a4a5a;
-  border-radius: 2px;
-  padding: 6px 12px;
-  margin: 8px 0 4px;
-  font-family: 'Rajdhani', sans-serif;
-  font-size: 12px;
+  justify-content: flex-start;
+  padding: 6px 0 4px;
+  margin: 2px 0;
 }
 
 .market-filter-label {
@@ -937,24 +932,23 @@ body {
 }
 
 .market-filter-clear {
-  background: #c0392b;
-  border: none;
+  background: transparent;
+  border: 1px solid var(--lcd-fg);
   border-radius: 3px;
-  color: #fff;
+  color: var(--lcd-fg);
   font-family: 'Rajdhani', sans-serif;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  padding: 5px 14px;
+  padding: 4px 14px;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 0 8px rgba(192, 57, 43, 0.55);
-  transition: background 0.15s, box-shadow 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
 
 .market-filter-clear:hover {
-  background: #e74c3c;
-  box-shadow: 0 0 14px rgba(231, 76, 60, 0.75);
+  background: var(--lcd-fg);
+  color: #111214;
 }
 
 .yt-embed-wrap {
