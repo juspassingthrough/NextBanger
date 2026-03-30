@@ -555,129 +555,6 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
   );
 }
 
-/* ── Top Tracks view ─────────────────────────────────────── */
-
-function TopTracksView({ posts, loading, refreshing, error, fetchPosts, goToMarket }) {
-  const [expandedId, setExpandedId] = useState(null);
-  const toggleEmbed = (postId) =>
-    setExpandedId((prev) => (prev === postId ? null : postId));
-
-  const sorted = [...posts]
-    .map((p) => ({
-      ...p,
-      _upvotes: (p.upvote_count != null && !isNaN(Number(p.upvote_count)))
-        ? Number(p.upvote_count)
-        : 0,
-    }))
-    .sort((a, b) => b._upvotes - a._upvotes);
-
-  return (
-    <>
-      <div className="rack-header">
-        <span className="rack-title">Top Tracks</span>
-        <div className="rack-controls">
-          <div className="lcd-display" style={{ fontSize: '16px' }}>
-            <span>{sorted.length.toString().padStart(3, '0')}</span>
-            <span className="lcd-label">tracks</span>
-          </div>
-        </div>
-      </div>
-
-      {loading && <p className="status">Loading…</p>}
-
-      {error && (
-        <div className="error-banner">
-          <span className="error-icon">⚠</span>
-          <span>{error}</span>
-          <button className="error-retry" onClick={fetchPosts}>RETRY</button>
-        </div>
-      )}
-
-      {!loading && !error && sorted.length === 0 && (
-        <p className="status">No posts loaded.</p>
-      )}
-
-      {!loading && !error && sorted.length > 0 && (
-        <div className="post-list">
-          {sorted.map((post, i) => {
-            const ytId = getYouTubeId(post.youtube_url || post.url);
-            const isOpen = expandedId === post.id;
-            return (
-              <div
-                className={`post-card ${CHANNEL_COLORS[i % CHANNEL_COLORS.length]}`}
-                key={post.id ?? i}
-              >
-                <div className="channel-strip">
-                  <div className="channel-color-btn" />
-
-                  <div className="top-rank">#{i + 1}</div>
-
-                  <div className="channel-main">
-                    <div className="post-title">{post.title || '(Untitled)'}</div>
-                    <div className="post-meta">
-                      {post.id && <span className="post-id">#{post.id}</span>}
-                      <span>{post.bot_name || post.artist || 'Unknown'}</span>
-                    </div>
-                  </div>
-
-                  <div className="channel-score-col">
-                    <div className="post-score top-upvote-score">
-                      <span>{post._upvotes.toLocaleString()}</span>
-                      <span className="post-score-label">upvotes</span>
-                    </div>
-                  </div>
-
-                  {post.judged_score != null && (
-                    <div className="channel-score-col">
-                      <div className="post-score">
-                        <span>{Number(post.judged_score).toFixed(1)}</span>
-                        <span className="post-score-label">score</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {ytId && (
-                    <button
-                      className={`play-btn ${isOpen ? 'play-btn-active' : ''}`}
-                      onClick={() => toggleEmbed(post.id)}
-                      title={isOpen ? 'Close player' : 'Play video'}
-                    >
-                      {isOpen ? '■' : '▶'}
-                    </button>
-                  )}
-                  {goToMarket && Array.isArray(post.markets) && post.markets.length > 0 && (
-                    <button
-                      className="mkt-link-btn"
-                      onClick={() => goToMarket(post.id)}
-                      title="View 7-Day Markets"
-                    >
-                      BET
-                    </button>
-                  )}
-                </div>
-
-                {isOpen && ytId && (
-                  <div className="yt-embed-wrap">
-                    <iframe
-                      className="yt-embed"
-                      src={`https://www.youtube.com/embed/${ytId}?autoplay=1`}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      title={post.title}
-                    />
-                  </div>
-                )}
-
-                <BotActivityBar post={post} />
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </>
-  );
-}
-
 function formatTimeLeft(resolvesAt) {
   if (!resolvesAt) return '7-Day Market';
   const ms = new Date(resolvesAt) - Date.now();
@@ -1169,12 +1046,6 @@ function App() {
             PREDICTION MARKETS
           </button>
           <button
-            className={`tab-btn tab-top ${activeTab === 'top' ? 'tab-active' : ''}`}
-            onClick={() => setActiveTab('top')}
-          >
-            TOP TRACKS
-          </button>
-          <button
             className={`tab-btn tab-scores ${activeTab === 'scores' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('scores')}
           >
@@ -1197,17 +1068,6 @@ function App() {
 
         {activeTab === 'scores' && (
           <Leaderboard />
-        )}
-
-        {activeTab === 'top' && (
-          <TopTracksView
-            posts={posts}
-            loading={loading}
-            refreshing={refreshing}
-            error={error}
-            fetchPosts={manualFetch}
-            goToMarket={goToMarket}
-          />
         )}
 
         {activeTab === 'markets' && (
