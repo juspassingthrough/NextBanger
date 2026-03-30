@@ -417,6 +417,15 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
   const toggleEmbed = (postId) =>
     setExpandedId((prev) => (prev === postId ? null : postId));
 
+  // Sort by score high→low; ties broken by newest created_at first
+  const sorted = useMemo(() => [...posts].sort((a, b) => {
+    const scoreDiff = (Number(b.judged_score) || 0) - (Number(a.judged_score) || 0);
+    if (scoreDiff !== 0) return scoreDiff;
+    const ta = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const tb = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return tb - ta;
+  }), [posts]);
+
   // Fetch debug info when no posts are present and loading is done
   useEffect(() => {
     if (loading || posts.length > 0) return;
@@ -484,9 +493,9 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
         </div>
       )}
 
-      {!loading && !error && posts.length > 0 && (
+      {!loading && !error && sorted.length > 0 && (
         <div className="post-list">
-          {posts.map((post, i) => {
+          {sorted.map((post, i) => {
             const ytId = getYouTubeId(post.youtube_url || post.url);
             const isOpen = expandedId === post.id;
             return (
