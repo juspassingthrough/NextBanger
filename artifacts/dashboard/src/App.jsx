@@ -821,7 +821,7 @@ function MarketsView({ posts, loading, refreshing, error, fetchPosts, filterPost
       {filteredPost && (
         <div className="market-filter-banner">
           <button className="market-filter-clear" onClick={clearMarketFilter}>
-            See All Tracks
+            See All Markets
           </button>
         </div>
       )}
