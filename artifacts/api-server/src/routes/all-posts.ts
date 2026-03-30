@@ -7,7 +7,10 @@ const EXTERNAL = process.env.UPSTREAM_API_URL?.replace(/\/$/, "") || "http://24.
 // Local market IDs are offset by 1,000,000 to avoid colliding with external IDs
 const LOCAL_MARKET_OFFSET = 1_000_000;
 
-const LOCAL_MARKET_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+// How long a local market runs (7 days), plus a 1-day grace before the track
+// is hidden — so tracks disappear from the feed the day AFTER markets settle.
+const LOCAL_MARKET_TTL_MS   = 7 * 24 * 60 * 60 * 1000; // 7 days (market duration)
+const EXPIRY_GRACE_MS        = 1 * 24 * 60 * 60 * 1000; // +1 day grace period
 
 function parseTimestamp(val: any): number | null {
   if (val == null) return null;
@@ -31,23 +34,31 @@ function parseTimestamp(val: any): number | null {
 
 function isMarketExpired(m: any): boolean {
   const now = Date.now();
-  // External market with an explicit resolve timestamp
+
+  // External market: has an explicit resolve timestamp from the upstream.
+  // A track is considered stale EXPIRY_GRACE_MS (1 day) after that timestamp
+  // so it disappears from the feed the day after the market settles.
   if (m.resolves_at != null) {
     const ts = parseTimestamp(m.resolves_at);
     if (ts === null) {
       console.warn("[all-posts] unparseable resolves_at:", m.resolves_at);
-      return false; // unknown → assume not expired
+      return false; // unknown → assume still active
     }
-    const expired = ts < now;
-    if (expired) console.log(`[all-posts] market expired: type=${m.market_type} resolves_at=${m.resolves_at} (${new Date(ts).toISOString()})`);
+    const hideAt = ts + EXPIRY_GRACE_MS;
+    const expired = hideAt < now;
+    if (expired) console.log(`[all-posts] market expired: type=${m.market_type} resolves_at=${m.resolves_at} hide_after=${new Date(hideAt).toISOString()}`);
     return expired;
   }
-  // Local market — expires 7 days after creation
+
+  // Local market: no upstream resolves_at, so we compute it from created_at.
+  // Market runs LOCAL_MARKET_TTL_MS (7 days); track hidden after + EXPIRY_GRACE_MS (1 day).
   if (m.local && m.created_at) {
     const ts = parseTimestamp(m.created_at);
     if (ts === null) return false;
-    return now > ts + LOCAL_MARKET_TTL_MS;
+    const hideAt = ts + LOCAL_MARKET_TTL_MS + EXPIRY_GRACE_MS;
+    return now > hideAt;
   }
+
   return false;
 }
 
@@ -165,27 +176,36 @@ router.get("/all-posts", async (req, res) => {
       if (post.markets.length === 0) {
         try {
           const localMarkets = await getOrCreateLocalMarkets(post);
-          post.markets = localMarkets.map((lm) => ({
-            id: LOCAL_MARKET_OFFSET + post.id * 10 + ['views','likes','comments'].indexOf(lm.metric),
-            question: lm.question,
-            market_type: lm.metric,   // views | likes | comments — matches frontend filter
-            threshold: lm.threshold,
-            created_at: lm.created_at,
-            local: true,
-          }));
+          post.markets = localMarkets.map((lm) => {
+            const createdMs = parseTimestamp(lm.created_at) ?? Date.now();
+            // resolves_at = created_at + 7 days; surfaced so the frontend countdown works
+            const resolvesAt = new Date(createdMs + LOCAL_MARKET_TTL_MS).toISOString();
+            return {
+              id: LOCAL_MARKET_OFFSET + post.id * 10 + ['views','likes','comments'].indexOf(lm.metric),
+              question: lm.question,
+              market_type: lm.metric,   // views | likes | comments — matches frontend filter
+              threshold: lm.threshold,
+              created_at: lm.created_at,
+              resolves_at: resolvesAt,  // used by isMarketExpired + frontend countdown
+              local: true,
+            };
+          });
         } catch {
           // If DB write fails, leave the post marketless — don't crash the response
         }
       }
     }
 
-    // EXPIRY FILTER DISABLED FOR DEBUGGING — re-enable once resolves_at dates are confirmed correct
-    // const active = data.filter(
-    //   (post) => post.markets.length === 0 || !post.markets.some(isMarketExpired)
-    // );
-    const active = data;
+    // Expiry filter: hide a track from the feed once ALL of its markets have
+    // passed their resolves_at + 1-day grace window. Tracks with no markets
+    // are kept (shouldn't happen in practice — we always generate 3).
+    // Expired tracks remain in the DB and can be surfaced in a future archive view.
+    const active = data.filter((post) =>
+      post.markets.length === 0 ||
+      !post.markets.every((m: any) => isMarketExpired(m))
+    );
 
-    console.log(`[all-posts] upstream=${raw.length} after-dedup=${data.length} (expiry filter OFF)`);
+    console.log(`[all-posts] upstream=${raw.length} after-dedup=${data.length} active=${active.length} (expiry filter ON — hide 1d after settle)`);
 
     res.json(active);
   } catch (err: any) {
