@@ -727,12 +727,12 @@ body {
 }
 
 .post-score-label {
-  font-size: 8px;
+  font-size: 9px;
   font-family: 'Rajdhani', sans-serif;
-  color: var(--lcd-dim);
-  text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.5px;
+  color: var(--lcd-fg);
+  text-transform: uppercase;
 }
 
 /* ── Play button & YouTube embed ────────────────────────── */
