@@ -990,11 +990,11 @@ function App() {
         <div className="toolbar-inner">
           {user ? (
             <div className="tb-user">
-              <NotificationBell user={user} onPointsUpdate={handlePointsUpdate} />
               <div className="lcd-display tb-points">
                 <span>{Number(user.points).toLocaleString()}</span>
                 <span className="lcd-label">pts</span>
               </div>
+              <NotificationBell user={user} onPointsUpdate={handlePointsUpdate} />
               <span className="tb-username">{user.username}</span>
               <button className="tb-logout-btn" onClick={handleLogout} title="Log out">LOG OUT</button>
             </div>
