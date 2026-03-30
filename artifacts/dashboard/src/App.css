@@ -244,6 +244,21 @@ body {
   border-bottom-color: var(--orange);
 }
 
+/* Fresh Drops tab — always orange */
+.tab-btn.tab-fresh {
+  color: var(--orange);
+}
+
+.tab-btn.tab-fresh:hover {
+  color: #ff9933;
+}
+
+.tab-btn.tab-fresh.tab-active {
+  color: var(--orange);
+  border-bottom-color: var(--orange);
+  text-shadow: 0 0 10px rgba(230, 120, 0, 0.45);
+}
+
 /* Top Tracks tab — gold accent */
 .tab-btn.tab-top {
   color: #ccaa33;

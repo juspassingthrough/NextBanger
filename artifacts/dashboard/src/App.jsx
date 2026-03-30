@@ -1034,7 +1034,7 @@ function App() {
       <div className="tab-bar">
         <div className="tab-bar-inner">
           <button
-            className={`tab-btn ${activeTab === 'posts' ? 'tab-active' : ''}`}
+            className={`tab-btn tab-fresh ${activeTab === 'posts' ? 'tab-active' : ''}`}
             onClick={() => setActiveTab('posts')}
           >
             FRESH DROPS
