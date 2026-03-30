@@ -619,7 +619,7 @@ body {
 
 .channel-strip {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   min-height: 52px;
 }
 
@@ -627,6 +627,7 @@ body {
   width: 5px;
   background: var(--ch, #e83333);
   flex-shrink: 0;
+  align-self: stretch;
   cursor: pointer;
   transition: width 0.15s;
 }
