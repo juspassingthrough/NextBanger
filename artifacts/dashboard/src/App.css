@@ -1713,24 +1713,13 @@ body {
   overflow: hidden;
 }
 
-.track-group-header {
+.track-group-yt-row {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  padding: 5px 10px;
   background: var(--surface-2);
   border-bottom: 1px solid var(--border);
-}
-
-.track-group-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.track-group-info .post-title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .track-group-badges {
