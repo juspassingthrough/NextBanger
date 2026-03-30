@@ -1915,7 +1915,7 @@ body {
 
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 600px) {
-  .channel-score-col { display: none; }
+
   .market-fields { flex-direction: column; align-items: stretch; }
   .market-label, .market-select, .market-input, .predict-btn { width: 100%; }
   .toast-container { right: 8px; bottom: 28px; left: 8px; }
