@@ -573,7 +573,7 @@ function formatTimeLeft(resolvesAt) {
 
 /* ── Markets view ────────────────────────────────────────── */
 
-function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onAuthRequired, onPointsUpdate, compact }) {
+function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onAuthRequired, onPointsUpdate, compact, ytId }) {
   const rawType   = market.market_type || market.type || '';
   const label     = getMarketLabel(rawType);
   const unit      = getMetricUnit(rawType);
@@ -589,7 +589,18 @@ function MarketCard({ market, post, preds, colorClass, mi, fetchPosts, user, onA
 
   return (
     <div className={`market-mini-card market-type-${typeLower}`}>
-      <div className="mmc-type-badge">{label}</div>
+      <div className="mmc-header-row">
+        <div className="mmc-type-badge">{label}</div>
+        {ytId && (
+          <a
+            className="tg-yt-link"
+            href={`https://youtu.be/${ytId}`}
+            target="_blank"
+            rel="noreferrer"
+            title="Watch on YouTube"
+          >▶ YOUTUBE</a>
+        )}
+      </div>
 
       {question && (
         <div className="mmc-question">{question}</div>
@@ -670,18 +681,6 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
   });
   return (
     <div className={`track-group ${colorClass}`}>
-      <div className="track-group-content">
-        {ytId && (
-          <div className="track-yt-bar">
-            <a
-              className="tg-yt-link"
-              href={`https://youtu.be/${ytId}`}
-              target="_blank"
-              rel="noreferrer"
-              title="Watch on YouTube"
-            >▶ YOUTUBE</a>
-          </div>
-        )}
       <div className="track-markets-grid">
         {sortedMarkets.map((market, mi) => {
           const preds = Array.isArray(post.bot_predictions)
@@ -697,6 +696,7 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
               preds={preds}
               colorClass={colorClass}
               mi={mi}
+              ytId={mi === 0 ? ytId : null}
               fetchPosts={fetchPosts}
               user={user}
               onAuthRequired={onAuthRequired}
@@ -704,7 +704,6 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
             />
           );
         })}
-      </div>
       </div>
     </div>
   );
