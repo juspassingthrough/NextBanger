@@ -498,10 +498,6 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
                   <div className="channel-color-btn" />
                   <div className="channel-main">
                     <div className="post-title">{post.title || '(Untitled)'}</div>
-                    <div className="post-meta">
-                      {post.id && <span className="post-id">#{post.id}</span>}
-                      <span>{post.bot_name || post.artist || 'Unknown'}</span>
-                    </div>
                   </div>
 
                   {post.judged_score != null && (
@@ -669,13 +665,11 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
         <div className="channel-color-btn" />
         <div className="track-group-info">
           <div className="post-title">{post.title || '(Untitled)'}</div>
-          <div className="post-meta">
-            {post.id && <span className="post-id">#{post.id}</span>}
-            <span>{post.bot_name || post.artist || 'Unknown'}</span>
-            {post.judged_score != null && (
+          {post.judged_score != null && (
+            <div className="post-meta">
               <span className="tg-score">{Number(post.judged_score).toFixed(1)} score</span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <div className="track-group-badges">
           {sortedMarkets.map((m) => {
