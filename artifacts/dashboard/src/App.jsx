@@ -680,16 +680,6 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
             </div>
           )}
         </div>
-        <div className="track-group-badges">
-          {sortedMarkets.map((m) => {
-            const t = (m.market_type || m.type || '').toLowerCase();
-            return (
-              <span key={m.id ?? t} className={`tg-type-pill tg-pill-${t}`}>
-                {t.toUpperCase()}
-              </span>
-            );
-          })}
-        </div>
         {ytId && (
           <a
             className="tg-yt-link"
