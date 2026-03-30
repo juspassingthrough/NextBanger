@@ -1417,7 +1417,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
+  width: 100%;
 }
 
 .tb-points {
@@ -1462,6 +1462,7 @@ body {
 .tb-logout-btn {
   background: transparent;
   color: var(--text-dim);
+  margin-left: auto;
 }
 
 .tb-logout-btn:hover { background: var(--border); color: var(--text); }

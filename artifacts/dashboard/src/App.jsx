@@ -988,15 +988,14 @@ function App() {
       {/* ── Toolbar ── */}
       <div className="toolbar">
         <div className="toolbar-inner">
-          <span className={`tb-light ${refreshing ? 'syncing' : 'on'}`} title={refreshing ? 'Syncing…' : 'Connected'} />
           {user ? (
             <div className="tb-user">
+              <NotificationBell user={user} onPointsUpdate={handlePointsUpdate} />
               <div className="lcd-display tb-points">
                 <span>{Number(user.points).toLocaleString()}</span>
                 <span className="lcd-label">pts</span>
               </div>
               <span className="tb-username">{user.username}</span>
-              <NotificationBell user={user} onPointsUpdate={handlePointsUpdate} />
               <button className="tb-logout-btn" onClick={handleLogout} title="Log out">LOG OUT</button>
             </div>
           ) : (
