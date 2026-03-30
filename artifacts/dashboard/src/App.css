@@ -1713,13 +1713,16 @@ body {
   overflow: hidden;
 }
 
-.track-group-yt-row {
+.track-group-content {
+  border-top: 1px solid var(--border);
+}
+
+.track-yt-bar {
   display: flex;
   justify-content: flex-end;
   align-items: center;
   padding: 5px 10px;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .track-group-badges {

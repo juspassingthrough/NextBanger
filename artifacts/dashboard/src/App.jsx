@@ -670,17 +670,18 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
   });
   return (
     <div className={`track-group ${colorClass}`}>
-      {ytId && (
-        <div className="track-group-yt-row">
-          <a
-            className="tg-yt-link"
-            href={`https://youtu.be/${ytId}`}
-            target="_blank"
-            rel="noreferrer"
-            title="Watch on YouTube"
-          >▶ YOUTUBE</a>
-        </div>
-      )}
+      <div className="track-group-content">
+        {ytId && (
+          <div className="track-yt-bar">
+            <a
+              className="tg-yt-link"
+              href={`https://youtu.be/${ytId}`}
+              target="_blank"
+              rel="noreferrer"
+              title="Watch on YouTube"
+            >▶ YOUTUBE</a>
+          </div>
+        )}
       <div className="track-markets-grid">
         {sortedMarkets.map((market, mi) => {
           const preds = Array.isArray(post.bot_predictions)
@@ -703,6 +704,7 @@ function TrackMarketGroup({ post, markets, colorClass, fetchPosts, user, onAuthR
             />
           );
         })}
+      </div>
       </div>
     </div>
   );
