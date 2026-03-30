@@ -171,8 +171,19 @@ router.get("/all-posts", async (req, res) => {
         return true;
       });
 
+    // Hide posts 8+ days old (7-day markets + 1-day buffer).
+    // Posts are filtered here rather than deleted — expired data stays in the
+    // upstream DB and can be surfaced in a future archive/history view.
+    const MAX_POST_AGE_MS = 8 * 24 * 60 * 60 * 1000; // 8 days in ms
+    const fresh = data.filter((post) => {
+      if (!post.created_at) return true; // no timestamp → keep (can't determine age)
+      const ts = parseTimestamp(post.created_at);
+      if (ts === null) return true;      // unparseable → keep
+      return Date.now() - ts < MAX_POST_AGE_MS;
+    });
+
     // Auto-generate 3 local markets (views/likes/comments) for every post with no external markets
-    for (const post of data) {
+    for (const post of fresh) {
       if (post.markets.length === 0) {
         try {
           const localMarkets = await getOrCreateLocalMarkets(post);
@@ -196,16 +207,15 @@ router.get("/all-posts", async (req, res) => {
       }
     }
 
-    // Expiry filter: hide a track from the feed once ALL of its markets have
-    // passed their resolves_at + 1-day grace window. Tracks with no markets
-    // are kept (shouldn't happen in practice — we always generate 3).
-    // Expired tracks remain in the DB and can be surfaced in a future archive view.
-    const active = data.filter((post) =>
+    // Secondary expiry filter: hide a track once ALL of its markets have passed
+    // their resolves_at + 1-day grace window. Complements the age filter above —
+    // catches cases where the upstream sends a resolves_at that differs from created_at.
+    const active = fresh.filter((post) =>
       post.markets.length === 0 ||
       !post.markets.every((m: any) => isMarketExpired(m))
     );
 
-    console.log(`[all-posts] upstream=${raw.length} after-dedup=${data.length} active=${active.length} (expiry filter ON — hide 1d after settle)`);
+    console.log(`[all-posts] upstream=${raw.length} dedup=${data.length} age-filtered=${fresh.length} active=${active.length}`);
 
     res.json(active);
   } catch (err: any) {
