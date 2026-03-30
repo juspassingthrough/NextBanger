@@ -88,43 +88,52 @@ function transformMarket(m: any): any {
   };
 }
 
-// Pick a threshold and market type based on judged_score
-function marketParamsFromScore(score: number | null): { threshold: number; market_type: string } {
+// Pick a views threshold and market duration based on judged_score
+function marketParamsFromScore(score: number | null): { viewsThreshold: number; market_type: string } {
   const s = Number(score) || 0;
-  if (s >= 8.5) return { threshold: 500_000, market_type: "viral" };
-  if (s >= 7)   return { threshold: 100_000, market_type: "short-term" };
-  if (s >= 5)   return { threshold: 25_000,  market_type: "short-term" };
-  return         { threshold: 5_000,   market_type: "long-term" };
+  if (s >= 8.5) return { viewsThreshold: 500_000, market_type: "viral" };
+  if (s >= 7)   return { viewsThreshold: 100_000, market_type: "short-term" };
+  if (s >= 5)   return { viewsThreshold: 25_000,  market_type: "short-term" };
+  return         { viewsThreshold: 5_000,   market_type: "long-term" };
 }
 
-// Return or lazily create a local market for a post (async, PostgreSQL)
-async function getOrCreateLocalMarket(post: any): Promise<any> {
+const METRICS: Array<{ metric: string; label: string; divisor: number }> = [
+  { metric: "views",    label: "views",    divisor: 1   },
+  { metric: "likes",    label: "likes",    divisor: 50  },
+  { metric: "comments", label: "comments", divisor: 200 },
+];
+
+// Return or lazily create 3 local markets (views/likes/comments) for a post
+async function getOrCreateLocalMarkets(post: any): Promise<any[]> {
   const existing = await pool.query(
-    "SELECT * FROM local_markets WHERE post_id = $1", [post.id]
+    "SELECT * FROM local_markets WHERE post_id = $1 ORDER BY metric", [post.id]
   );
-  if (existing.rows.length > 0) return existing.rows[0];
+  if (existing.rows.length >= 3) return existing.rows;
 
   const title = (post.title || "this track").slice(0, 70).trim();
-  const { threshold, market_type } = marketParamsFromScore(post.judged_score);
-  const thresholdStr = threshold >= 1_000_000
-    ? `${threshold / 1_000_000}M`
-    : threshold >= 1_000
-    ? `${threshold / 1_000}K`
-    : String(threshold);
-
+  const { viewsThreshold, market_type } = marketParamsFromScore(post.judged_score);
   const dayLabel = market_type === "viral" ? "14 days" : market_type === "short-term" ? "7 days" : "30 days";
-  const question = `Will "${title}" reach ${thresholdStr} views in ${dayLabel}?`;
 
-  await pool.query(
-    `INSERT INTO local_markets (post_id, question, market_type, threshold)
-     VALUES ($1, $2, $3, $4) ON CONFLICT (post_id) DO NOTHING`,
-    [post.id, question, market_type, threshold]
-  );
+  for (const { metric, label, divisor } of METRICS) {
+    const threshold = Math.max(1, Math.round(viewsThreshold / divisor));
+    const thresholdStr = threshold >= 1_000_000
+      ? `${threshold / 1_000_000}M`
+      : threshold >= 1_000
+      ? `${(threshold / 1_000).toFixed(threshold % 1000 === 0 ? 0 : 1)}K`
+      : String(threshold);
+    const question = `Will "${title}" reach ${thresholdStr} ${label} in ${dayLabel}?`;
+
+    await pool.query(
+      `INSERT INTO local_markets (post_id, metric, question, market_type, threshold)
+       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (post_id, metric) DO NOTHING`,
+      [post.id, metric, question, market_type, threshold]
+    );
+  }
 
   const final = await pool.query(
-    "SELECT * FROM local_markets WHERE post_id = $1", [post.id]
+    "SELECT * FROM local_markets WHERE post_id = $1 ORDER BY metric", [post.id]
   );
-  return final.rows[0] ?? null;
+  return final.rows;
 }
 
 router.get("/all-posts", async (req, res) => {
@@ -151,23 +160,21 @@ router.get("/all-posts", async (req, res) => {
         return true;
       });
 
-    // Auto-generate a local market for every post that has no external markets
+    // Auto-generate 3 local markets (views/likes/comments) for every post with no external markets
     for (const post of data) {
       if (post.markets.length === 0) {
         try {
-          const lm = getOrCreateLocalMarket(post);
-          if (lm) {
-            post.markets = [{
-              id: LOCAL_MARKET_OFFSET + post.id,
-              question: lm.question,
-              market_type: lm.market_type,
-              threshold: lm.threshold,
-              created_at: lm.created_at,
-              local: true,
-            }];
-          }
+          const localMarkets = await getOrCreateLocalMarkets(post);
+          post.markets = localMarkets.map((lm) => ({
+            id: LOCAL_MARKET_OFFSET + post.id * 10 + ['views','likes','comments'].indexOf(lm.metric),
+            question: lm.question,
+            market_type: lm.metric,   // views | likes | comments — matches frontend filter
+            threshold: lm.threshold,
+            created_at: lm.created_at,
+            local: true,
+          }));
         } catch {
-          // If DB write fails, just leave the post marketless — don't crash the response
+          // If DB write fails, leave the post marketless — don't crash the response
         }
       }
     }

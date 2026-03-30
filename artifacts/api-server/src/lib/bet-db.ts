@@ -5,6 +5,7 @@ const pool = new Pool({
 });
 
 export async function initDb(): Promise<void> {
+  // Core tables
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id         SERIAL PRIMARY KEY,
@@ -28,7 +29,8 @@ export async function initDb(): Promise<void> {
 
     CREATE TABLE IF NOT EXISTS local_markets (
       id           SERIAL PRIMARY KEY,
-      post_id      INTEGER NOT NULL UNIQUE,
+      post_id      INTEGER NOT NULL,
+      metric       TEXT    NOT NULL DEFAULT 'views',
       question     TEXT    NOT NULL,
       market_type  TEXT    NOT NULL DEFAULT 'short-term',
       threshold    INTEGER NOT NULL DEFAULT 10000,
@@ -49,6 +51,29 @@ export async function initDb(): Promise<void> {
       created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
+
+  // Migrations: add metric column and update unique constraint to (post_id, metric)
+  await pool.query(`
+    ALTER TABLE local_markets ADD COLUMN IF NOT EXISTS metric TEXT NOT NULL DEFAULT 'views';
+  `).catch(() => {});
+
+  // Drop old single-column unique constraint if it exists
+  await pool.query(`
+    ALTER TABLE local_markets DROP CONSTRAINT IF EXISTS local_markets_post_id_key;
+  `).catch(() => {});
+
+  // Add composite unique constraint
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'local_markets_post_id_metric_key'
+      ) THEN
+        ALTER TABLE local_markets ADD CONSTRAINT local_markets_post_id_metric_key UNIQUE (post_id, metric);
+      END IF;
+    END $$;
+  `).catch(() => {});
 }
 
 export default pool;
