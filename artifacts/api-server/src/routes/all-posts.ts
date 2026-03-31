@@ -80,6 +80,16 @@ function deduplicateById(arr: any[]): any[] {
   });
 }
 
+// Permanently blocked tracks (matched against lowercased title)
+const BLOCKED_TITLE_FRAGMENTS = [
+  "lose yourself",
+];
+
+function isBlocked(post: any): boolean {
+  const title = (post.title || "").toLowerCase();
+  return BLOCKED_TITLE_FRAGMENTS.some((f) => title.includes(f));
+}
+
 function stripHashtags(str: string): string {
   return str.replace(/#\S+/g, "").replace(/\s{2,}/g, " ").trim();
 }
@@ -168,6 +178,7 @@ router.get("/all-posts", async (req, res) => {
       .filter((post) => {
         if (seen.has(post.id)) return false;
         seen.add(post.id);
+        if (isBlocked(post)) return false;
         return true;
       });
 
