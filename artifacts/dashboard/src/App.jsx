@@ -550,7 +550,6 @@ function PostsView({ posts, loading, refreshing, error, fetchPosts, goToMarket }
                   </div>
                 )}
 
-                <BotActivityBar post={post} />
               </div>
             );
           })}
