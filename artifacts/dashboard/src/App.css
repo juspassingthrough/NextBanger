@@ -602,11 +602,12 @@ body {
 .post-list {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 4px;
   border: 1px solid var(--border);
   border-top: none;
   border-radius: 0 0 4px 4px;
   overflow: hidden;
+  background: var(--surface-2);
 }
 
 /* ── Channel strip (post card) ───────────────────────────── */
