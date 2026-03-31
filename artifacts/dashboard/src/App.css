@@ -602,7 +602,7 @@ body {
 .post-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   border: 1px solid var(--border);
   border-top: none;
   border-radius: 0 0 4px 4px;
