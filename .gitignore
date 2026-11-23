@@ -47,3 +47,10 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# SQLite temp files
+*.sqlite-wal
+*.sqlite-shm
+
+# Replit working assets (screenshots/prompts shared with the agent)
+attached_assets/
